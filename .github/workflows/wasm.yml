@@ -28,7 +28,7 @@ jobs:
 
   test-wasm:
     needs: pre_job
-    if: needs.pre_job.outputs.should_skip != 'true'
+    if: needs.pre_job.outputs.should_skip != 'true' || startsWith(github.ref, 'refs/tags/')
     name: test-wasm
     runs-on: ubuntu-latest
     env:
@@ -55,7 +55,7 @@ jobs:
 
   build-wasm:
     needs: pre_job
-    if: needs.pre_job.outputs.should_skip != 'true'
+    if: needs.pre_job.outputs.should_skip != 'true' || startsWith(github.ref, 'refs/tags/')
     name: build-wasm
     runs-on: ubuntu-latest
     steps:
@@ -75,7 +75,7 @@ jobs:
 
   test-integration:
     needs: [pre_job, build-wasm]
-    if: needs.pre_job.outputs.should_skip != 'true'
+    if: needs.pre_job.outputs.should_skip != 'true' || startsWith(github.ref, 'refs/tags/')
     name: test-integration
     runs-on: ubuntu-latest
     steps:
