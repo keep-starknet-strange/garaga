@@ -83,6 +83,10 @@ grep -r "OLD_VERSION" --include="*.toml" --include="*.yml" --include="*.json" --
 
 Report any remaining references. Some may be intentional (e.g. changelogs, historical references). Flag anything that looks like it should have been updated.
 
+### Step 8: Hand off to the release guide
+
+The version bump is only the first step of a release. Declaring the maintained contracts, verifying them and pushing the tag are covered in [`RELEASING.md`](../../RELEASING.md). Point the user to it, and do not declare contracts or push a tag unless they ask.
+
 ## Notes
 
 - The `generate_constants.py` script handles: constants files (Python/Rust/TS), `pyproject.toml`, `Cargo.toml`, `package.json`, `PYPI_README.md`, `npm README.md`, and Noir docs version line. Everything else must be updated manually.
