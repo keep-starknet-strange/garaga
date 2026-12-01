@@ -38,5 +38,5 @@ The SDK generates hints that are specific to each contract version. Mismatched v
 {% hint style="info" %}
 In case you need to obtain class hashes for different versions of Garaga or declare them yourself if they do not exist, you can checkout the Garaga repo at a particular commit and run `python .github/scripts/declare_maintained_contracts.py` or `python .github/scripts/verify_contracts.py`.
 
-At each release tag, the CI ensures all contracts are declared before publishing packages.
+Maintainers declare these contracts on Sepolia and Mainnet **before** pushing a release tag, from the exact commit that gets tagged. At each release tag, the CI checks that every maintained contract is declared on both networks before it publishes the PyPI, npm and Scarb packages. If one is missing, nothing is published.
 {% endhint %}
