@@ -50,7 +50,7 @@ garaga gen
 
 Install specific version:
 ```bash
-pip install garaga==1.1.0
+pip install garaga==2.0.0
 ```
 
 Install from Git commit:
