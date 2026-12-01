@@ -7,4 +7,4 @@ pub mod zk_verifier {
 }
 
 pub const VERIFIER_CLASS_HASH: felt252 =
-    0xea8fde31045e837a1f5b331e44c5b0df8218da05174bf66a07246bbe6e838a;
+    0x4e3a97ff526a8ed61909cb21299565f8ecdaafd1f96e42f8fca66e701d883af;

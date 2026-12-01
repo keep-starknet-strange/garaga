@@ -38,9 +38,9 @@ Utility functions:
 - `array_slice`: Efficient array slicing operations
 - `cairo_keccak`, `keccak_add_u256_be`: Keccak hash operations
 
-Garaga uses these primitives to retain full circuit checks on current Starknet runtimes.
-Cairo 2.21.0 introduces a verification instruction that these runtimes do not yet support.
-The compatibility API verifies both output ranges and failed inversions with the existing instructions.
+Garaga's circuit API relies on the corelib destructors to verify output ranges and failed inversions.
+Since Sierra 1.10.0 (Cairo 2.22.0) these use `u96_limbs_less_than_guarantee_verify_v2`.
+The legacy `IntoU96Guarantee` path is deprecated and is rejected in Starknet contracts.
 
 ## Usage Examples
 
