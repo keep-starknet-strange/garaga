@@ -48,10 +48,13 @@ jobs:
             target: x86_64
           - runner: ubuntu-latest
             target: x86
-            # manylinux2014's i686 image installs libatomic with yum from the
-            # CentOS 7 vault, which GitHub-hosted runners can no longer resolve.
-            # manylinux_2_28 (AlmaLinux 8) uses live mirrors.
-            manylinux: '2_28'
+            # DNS lookups fail inside the native i686 manylinux images
+            # (quay.io/pypa/manylinux*_i686) on GitHub-hosted runners, so
+            # maturin-action's libatomic install step cannot reach any package
+            # mirror. Cross-compile from the x86_64 rust-cross image instead,
+            # keeping manylinux2014 (glibc 2.17) compatibility.
+            manylinux: '2014'
+            container: ghcr.io/rust-cross/manylinux2014-cross:i686
           - runner: ubuntu-latest
             target: aarch64
           - runner: ubuntu-latest
@@ -78,6 +81,7 @@ jobs:
           args: --release --out dist --find-interpreter --features python
           sccache: 'true'
           manylinux: ${{ matrix.platform.manylinux || 'auto' }}
+          container: ${{ matrix.platform.container || '' }}
       - name: Upload wheels
         uses: actions/upload-artifact@v7
         with:
