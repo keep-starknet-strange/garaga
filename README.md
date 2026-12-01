@@ -103,7 +103,7 @@ Before proceeding, activate the virtual environment by running `source venv/bin/
 
 📊 **Click on any section below to expand and view detailed benchmark tables with test performance metrics.**
 
-**Toolchain:** Cairo 2.22.0, Starknet Foundry 0.65.0.
+**Toolchain:** Cairo 2.22.0, Starknet Foundry 0.65.0, starknet-devnet 0.12.0.
 
 **Note:** Click on the test name to view the profiling image. Resources shown in the table for contracts include extra costs due to the foundry logic.
 Check the profile file for more details.
