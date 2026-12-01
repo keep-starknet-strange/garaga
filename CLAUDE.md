@@ -29,4 +29,6 @@
 
 **E2E tests**: Deploy on starknet-devnet via `SmartContractProject.declare_class_hash()`, generate calldata via Python, invoke contract, assert via `wait_for_acceptance()`.
 
+**Releases**: Follow [RELEASING.md](RELEASING.md). Maintained contracts must be declared on Sepolia and Mainnet from the commit to be tagged **before** the tag is pushed. The PyPI, npm and Scarb release jobs fail otherwise. Never declare contracts or push a release tag unless the user asks.
+
 **Cairo circuits**: Never include unused values in circuit output tuples (`extend_struct_output`) — each output enlarges the circuit's generic tuple and can trigger CASM `Offset overflow` when the tuple exceeds stdlib `CircuitDefinition` bounds. Prefer `#[inline(always)]` on circuit functions and loops over repeated calls to keep AP offsets scoped per iteration.
