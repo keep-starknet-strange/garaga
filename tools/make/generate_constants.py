@@ -276,7 +276,9 @@ VERSION_UPDATES = [
         "garaga_rs_cargo_path",
         UpdateConfig(
             name="Cargo.toml",
-            pattern=r'(\[package\].*?^version\s*=\s*["\'])[\d]+\.[\d]+\.[\d]+(?:[\w\-\.]*)?(["\'])',
+            # (?ms): `^` must match at line starts and `.*?` must span lines,
+            # since `version` sits on a later line than `[package]`.
+            pattern=r'(?ms)(\[package\][^\[]*?^version\s*=\s*["\'])[\d]+\.[\d]+\.[\d]+(?:[\w\-\.]*)?(["\'])',
             replacement=r"\g<1>{version}\g<2>",
             description="Rust package version",
         ),
