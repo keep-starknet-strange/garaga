@@ -38,5 +38,5 @@ The SDK generates hints that are specific to each contract version. Mismatched v
 {% hint style="info" %}
 In case you need to obtain class hashes for different versions of Garaga or declare them yourself if they do not exist, you can checkout the Garaga repo at a particular commit and run `python .github/scripts/declare_maintained_contracts.py` or `python .github/scripts/verify_contracts.py`.
 
-At each release tag, the CI ensures all contracts are declared before publishing packages.
+Every release's maintained contracts are declared on Sepolia and Mainnet before its packages are published. Maintainers: see the [release guide](https://github.com/keep-starknet-strange/garaga/blob/main/RELEASING.md).
 {% endhint %}

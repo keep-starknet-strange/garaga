@@ -3,6 +3,8 @@ name: Cairo Workflow / publish
 on:
   push:
     branches: [main]
+    tags:
+      - '*'
   pull_request:
   workflow_dispatch:
 
@@ -23,7 +25,8 @@ jobs:
 
   test-cairo:
     needs: pre_job
-    if: needs.pre_job.outputs.should_skip != 'true'
+    # Never skip tag runs: the tagged commit is usually a duplicate of main, but it must publish.
+    if: needs.pre_job.outputs.should_skip != 'true' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       # Checkout the repository
@@ -66,6 +69,21 @@ jobs:
       - name: Test RISC Zero proof and sequencer class hash locally
         working-directory: src/contracts/risc0_sample_app/fibonacci_sequencer
         run: snforge test
+
+      - name: Set up Python 3.11
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11.x"
+      - name: Install dependencies
+        if: startsWith(github.ref, 'refs/tags/')
+        run: make setup
+      - name: Verify Contract Declaration
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+        run: source venv/bin/activate && python .github/scripts/verify_contracts.py
 
       - name: Publish to Scarb Registry
         if: startsWith(github.ref, 'refs/tags/')
