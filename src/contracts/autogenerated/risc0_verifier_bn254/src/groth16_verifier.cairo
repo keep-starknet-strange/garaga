@@ -23,7 +23,7 @@ pub mod Risc0Groth16VerifierBN254 {
     use super::{N_FREE_PUBLIC_INPUTS, T, ic, precomputed_lines, vk};
 
     const ECIP_OPS_CLASS_HASH: felt252 =
-        0x20dc39fc30f4d62db17cc86a911f1f27135d255357ce99d3b40e2da78f800dd;
+        0x3e3997a602de5185883810827fd2d8814838526da63ef16a7ce24fe59210ae8;
 
     #[storage]
     struct Storage {}

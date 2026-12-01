@@ -71,7 +71,7 @@ To get started with Garaga, you'll need to have some tools and dependencies inst
 
 Ensure you have the following installed:
 - [Rust](https://www.rust-lang.org/tools/install) - Required for building the `garaga_rs` extension.
-- [Scarb 2.21.0](https://docs.swmansion.com/scarb/download.html) - The Cairo package manager. Comes with Cairo inside.
+- [Scarb 2.22.0](https://docs.swmansion.com/scarb/download.html) - The Cairo package manager. Comes with Cairo inside.
 
 Python 3.11-3.14 is used for development but does **not** need to be installed manually — `make setup` will auto-install it via [uv](https://docs.astral.sh/uv/) if it's not already available. [fastecdsa 4](https://pypi.org/project/fastecdsa/) uses a Rust backend and does not require GMP.
 
@@ -103,7 +103,7 @@ Before proceeding, activate the virtual environment by running `source venv/bin/
 
 📊 **Click on any section below to expand and view detailed benchmark tables with test performance metrics.**
 
-**Toolchain:** Cairo 2.21.0, Starknet Foundry 0.64.1.
+**Toolchain:** Cairo 2.22.0, Starknet Foundry 0.65.0.
 
 **Note:** Click on the test name to view the profiling image. Resources shown in the table for contracts include extra costs due to the foundry logic.
 Check the profile file for more details.
