@@ -82,7 +82,13 @@ python .github/scripts/verify_contracts.py
 
 If you have to change a hash, that's a code change: merge it, then repeat steps 3 and 4.
 
-### 5. Tag and push
+### 5. Publish `corelib_imports` if its version changed
+
+`garaga` depends on `corelib_imports` (`src/corelib_imports`) through the Scarb registry. If its version in `src/corelib_imports/Scarb.toml` isn't on [scarbs.xyz](https://scarbs.xyz/packages/corelib_imports) yet, the Scarb release job fails with `cannot find package corelib_imports`.
+
+Publish it first: in the Actions tab, run **Scarb publish (manual)** on `main` with package `corelib_imports`. It skips versions that are already published.
+
+### 6. Tag and push
 
 Tag the commit you declared from and verified:
 
@@ -91,11 +97,13 @@ git tag v<NEW_VERSION>
 git push origin v<NEW_VERSION>
 ```
 
-### 6. Watch the release jobs
+### 7. Watch the release jobs
 
 Check that the three workflows succeed on the tag, then check that the new version is on PyPI, npm and the Scarb registry.
 
 If a release job fails at "Verify Contract Declaration", declare the missing contract from the tagged commit. Then re-run the failed jobs. You don't need to move the tag.
+
+If the Scarb job fails because a dependency isn't on the registry, publish it with **Scarb publish (manual)** (step 5), then re-run the failed Scarb job.
 
 ## Why declare before tagging
 
