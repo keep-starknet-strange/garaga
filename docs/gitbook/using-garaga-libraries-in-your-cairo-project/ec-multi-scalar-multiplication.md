@@ -25,7 +25,7 @@ version = "0.1.0"
 edition = "2024_07"
 
 [dependencies]
-garaga = "1.1.0"
+garaga = "2.0.0"
 
 [cairo]
 sierra-replace-ids = false

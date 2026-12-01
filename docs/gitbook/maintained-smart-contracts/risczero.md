@@ -8,7 +8,7 @@ RiscZero is a Zero-Knowledge Proof system designed to enable efficient and scala
 
 Garaga provides the tools and makes it possible to verify such proofs on-chain in a Starknet/Cairo smart contract.
 
-The current source uses the RISC Zero 3.1.0 Groth16 verifier. If you migrate from an earlier version, regenerate your receipts with 3.1.0 and declare the new verifier class. [RISC Zero 3.1.0 release](https://github.com/risc0/risc0/releases/tag/v3.1.0)
+Garaga 2.0.0 uses the RISC Zero 3.1.0 Groth16 verifier. If you migrate from an earlier version, regenerate your receipts with 3.1.0 and switch to the 2.0.0 verifier class hash from the [maintained contracts table](README.md). [RISC Zero 3.1.0 release](https://github.com/risc0/risc0/releases/tag/v3.1.0)
 
 A Zero-Knowledge proof is a mathematical construct that guarantees that a given value is the output of a predefined computation where some of the inputs are private and must not be disclosed.
 
@@ -281,7 +281,7 @@ fn verify_and_submit_fibonacci_number(ref self: ContractState, full_proof_with_h
 }
 ```
 
-The sample uses the verifier built from this source tree. Declare that verifier before you deploy the sequencer.
+The sample uses the Garaga 2.0.0 RISC Zero verifier, which is already declared on Sepolia and Mainnet.
 Run `make update-risc0-class-hash` to update the sample after a compiler change.
 The current class hash is in the [sequencer source](https://github.com/keep-starknet-strange/garaga/blob/main/src/contracts/risc0_sample_app/fibonacci_sequencer/src/lib.cairo).
 
