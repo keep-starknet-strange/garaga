@@ -186,6 +186,25 @@ class PathConfig:
         )
 
     @property
+    def root_cargo_lock_path(self) -> Path:
+        return self.project_root / "Cargo.lock"
+
+    @property
+    def sp1_verifier_cargo_lock_path(self) -> Path:
+        return self.project_root / "tools" / "sp1_verifier" / "Cargo.lock"
+
+    @property
+    def risc0_prover_cargo_lock_path(self) -> Path:
+        return (
+            self.project_root
+            / "src/contracts/risc0_sample_app/fibonacci_prover/Cargo.lock"
+        )
+
+    @property
+    def uv_lock_path(self) -> Path:
+        return self.project_root / "uv.lock"
+
+    @property
     def package_json_path(self) -> Path:
         return self.project_root / "tools" / "npm" / "garaga_ts" / "package.json"
 
@@ -276,9 +295,41 @@ VERSION_UPDATES = [
         "garaga_rs_cargo_path",
         UpdateConfig(
             name="Cargo.toml",
-            pattern=r'(\[package\].*?^version\s*=\s*["\'])[\d]+\.[\d]+\.[\d]+(?:[\w\-\.]*)?(["\'])',
+            # (?ms): `^` must match at line starts and `.*?` must span lines,
+            # since `version` sits on a later line than `[package]`.
+            pattern=r'(?ms)(\[package\][^\[]*?^version\s*=\s*["\'])[\d]+\.[\d]+\.[\d]+(?:[\w\-\.]*)?(["\'])',
             replacement=r"\g<1>{version}\g<2>",
             description="Rust package version",
+        ),
+    ),
+    # Lockfiles that record the garaga_rs version (the two extra projects depend
+    # on it by path). CI installs with --locked, so a stale entry breaks it.
+    # Only the garaga_rs entry is edited, so no other dependency is re-resolved.
+    *[
+        (
+            name,
+            attribute,
+            UpdateConfig(
+                name=name,
+                pattern=r'(?m)(^name = "garaga_rs"\nversion = ")[^"]+(")',
+                replacement=r"\g<1>{version}\g<2>",
+                description="garaga_rs version in Cargo.lock",
+            ),
+        )
+        for name, attribute in [
+            ("Cargo.lock", "root_cargo_lock_path"),
+            ("SP1 verifier Cargo.lock", "sp1_verifier_cargo_lock_path"),
+            ("RISC Zero prover Cargo.lock", "risc0_prover_cargo_lock_path"),
+        ]
+    ],
+    (
+        "uv.lock",
+        "uv_lock_path",
+        UpdateConfig(
+            name="uv.lock",
+            pattern=r'(?m)(^name = "garaga"\nversion = ")[^"]+("\nsource = \{ editable = "\." \})',
+            replacement=r"\g<1>{version}\g<2>",
+            description="garaga version in uv.lock",
         ),
     ),
     (
