@@ -193,7 +193,7 @@ jobs:
 
       - uses: software-mansion/setup-scarb@v1
         with:
-          scarb-version: "2.21.0"
+          scarb-version: "2.22.0"
           cache: false
       - name: Set up Python 3.11
         uses: actions/setup-python@v7

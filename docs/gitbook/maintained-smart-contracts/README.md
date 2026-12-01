@@ -16,7 +16,7 @@ Those contracts:
 
 ### Class hashes for Garaga v1.1.0.
 
-These hashes identify the declared v1.1.0 release contracts. Cairo 2.21.0 builds of the current source produce different hashes.
+These hashes identify the declared v1.1.0 release contracts. Cairo 2.22.0 builds of the current source produce different hashes.
 Declare the current builds before you use their hashes on a network. The compiler migration does not declare contracts.
 
 For RISC Zero 3.1.0 receipts, declare the verifier from the current source and use its class hash. [RISC Zero migration guide](risczero.md)
