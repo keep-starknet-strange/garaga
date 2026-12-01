@@ -391,6 +391,7 @@ We warmly welcome contributions and support from the community! Here's how you c
 ### Contributing to Garaga
 
 - **Interested in contributing?** Please take a moment to read our [contribution guidelines](docs/CONTRIBUTING.md) for details on how to get started. Your contributions make the open-source community an incredible place for learning, inspiration, and creation.
+- **Cutting a release?** Maintainers, follow the [release guide](RELEASING.md). Declare the maintained contracts before you push the tag.
 
 ### Showing Support
 

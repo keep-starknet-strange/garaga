@@ -95,10 +95,10 @@ The test matrices, test commands, and release conditions remain unchanged.
 Run the workflow checks:
 
 ```sh
-actionlint -ignore 'SC2035:info:1:29' .github/workflows/*.yml
+actionlint .github/workflows/*.yml
 ```
 
-The ignore expression covers the existing npm publish-glob warning. This change does not modify that command.
+The npm publish-glob warning (SC2035) that this command used to ignore has since been fixed, so no ignore expression is needed.
 
 ## Install the WASM test tool without compilation
 
