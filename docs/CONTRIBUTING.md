@@ -20,7 +20,7 @@ To set up a development environment, please follow these steps:
    source venv/bin/activate
    ```
 
-2. You also need [Rust](https://www.rust-lang.org/tools/install) and [Scarb 2.21.0](https://docs.swmansion.com/scarb/download.html) installed.
+2. You also need [Rust](https://www.rust-lang.org/tools/install) and [Scarb 2.22.0](https://docs.swmansion.com/scarb/download.html) installed.
 
 For focused regeneration, profiling, and dependency maintenance, see [Development cycle](development-cycle.md).
 

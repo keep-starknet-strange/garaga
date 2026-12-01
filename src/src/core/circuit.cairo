@@ -8,14 +8,14 @@ use corelib_imports::circuit::conversions::{
 };
 use corelib_imports::circuit::{
     AddInputResult, CircuitData, CircuitDescriptor, CircuitOutputs, CircuitPartialOutputs,
-    IntoCircuitInputValue, IntoU96Guarantee, U96Guarantee, add_circuit_input,
-    circuit_failure_guarantee_verify, eval_circuit, get_circuit_descriptor, get_circuit_output,
-    into_u96_guarantee, u384, u96,
+    IntoCircuitInputValue, U96Guarantee, add_circuit_input, eval_circuit, get_circuit_descriptor,
+    get_circuit_output, into_u96_guarantee, u384, u96,
 };
 use garaga::definitions::u288;
 
-// Cairo 2.21's default destructors use a libfunc not yet supported by Starknet runtimes.
-// Keep the legacy checks for both output ranges and failed inversions.
+// Output-range and failed-inversion guarantees are verified by the corelib destructors
+// (`u96_limbs_less_than_guarantee_verify_v2`). The legacy multi-step libfunc is deprecated
+// since Sierra 1.10.0.
 pub type EvalCircuitResult<C> = Result<CircuitOutputs<C>, (CircuitPartialOutputs<C>, ())>;
 
 #[generate_trait]
@@ -31,10 +31,7 @@ pub impl EvalCircuitImpl<C> of EvalCircuitTrait<C> {
     ) -> EvalCircuitResult<C> {
         match eval_circuit::<C>(descriptor, self, modulus, 0, 1) {
             Result::Ok(outputs) => Result::Ok(outputs),
-            Result::Err((partial_outputs, guarantee)) => {
-                circuit_failure_guarantee_verify(guarantee, 0, 1).into_u96_guarantee().destruct();
-                Result::Err((partial_outputs, ()))
-            },
+            Result::Err((partial_outputs, _guarantee)) => Result::Err((partial_outputs, ())),
         }
     }
 }
@@ -48,8 +45,7 @@ pub impl CircuitOutputsImpl<
 > of CircuitOutputsTrait<CircuitOutputs<C>, CircuitElement<Output>> {
     #[inline]
     fn get_output(self: CircuitOutputs<C>, output: CircuitElement<Output>) -> u384 {
-        let (value, guarantee) = get_circuit_output::<C, Output>(self);
-        guarantee.into_u96_guarantee().destruct();
+        let (value, _guarantee) = get_circuit_output::<C, Output>(self);
         value
     }
 }
