@@ -83,25 +83,9 @@ grep -r "OLD_VERSION" --include="*.toml" --include="*.yml" --include="*.json" --
 
 Report any remaining references. Some may be intentional (e.g. changelogs, historical references). Flag anything that looks like it should have been updated.
 
-### Step 8: Declare maintained contracts, then tag
+### Step 8: Hand off to the release guide
 
-Declare the maintained contracts **before** pushing the release tag. On a tag push, the PyPI (`maturin.yml`), npm (`wasm.yml`) and Scarb (`cairo.yml`) release jobs run `.github/scripts/verify_contracts.py` first. If any maintained contract built from the tagged commit is not declared on **both** Sepolia and Mainnet, the job fails and that package is not published.
-
-1. Merge the version bump and any contract changes to `main`. The commit you tag must be the commit you declare from: any later change to contract source changes the class hash.
-2. From that commit, with `SEPOLIA_*` and `MAINNET_*` `RPC_URL`, `ACCOUNT_ADDRESS` and `ACCOUNT_PRIVATE_KEY` set in `.secrets`, run:
-   ```
-   python .github/scripts/declare_maintained_contracts.py
-   ```
-   It declares `universal_ecip`, `drand_quicknet`, `drand_decrypt_quicknet`, `risc0_verifier_bn254` and `sp1_verifier_bn254` on both networks.
-3. The script regenerates the `drand_decrypt_quicknet` constants from the `drand_quicknet` class hash. If that changes any file, commit it and declare again from the new commit.
-4. Make sure `ECIP_OPS_CLASS_HASH` in `hydra/garaga/starknet/groth16_contract_generator/generator.py` and the class hashes in `docs/gitbook/maintained-smart-contracts/README.md` match the declared classes.
-5. Check that everything is declared:
-   ```
-   python .github/scripts/verify_contracts.py
-   ```
-6. Only then push the tag (`vNEW_VERSION`).
-
-Do not run the declare step yourself unless the user asks: Mainnet declarations cost real fees. Use only a dev wallet the user names, never a treasury, signer or Council wallet, and let the user confirm each Mainnet transaction.
+The version bump is only the first step of a release. Declaring the maintained contracts, verifying them and pushing the tag are covered in [`RELEASING.md`](../../RELEASING.md). Point the user to it, and do not declare contracts or push a tag unless they ask.
 
 ## Notes
 
