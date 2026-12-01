@@ -6,11 +6,14 @@ import shutil
 import subprocess
 import tempfile
 import time
+import tomllib
 from enum import Enum
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import rich
+from garaga.curves import ProofSystem
+from garaga.hints.io import to_int
 from starknet_py.contract import Contract
 from starknet_py.net.account.account import Account
 from starknet_py.net.client_errors import ClientError, ContractNotFoundError
@@ -18,11 +21,31 @@ from starknet_py.net.full_node_client import FullNodeClient
 from starknet_py.net.models import StarknetChainId
 from starknet_py.net.signer.stark_curve_signer import KeyPair
 
-from garaga.curves import ProofSystem
-from garaga.hints.io import to_int
+
+def _source_checkout_version() -> str | None:
+    """Return the version from pyproject.toml when running from a source checkout.
+
+    An editable install keeps the version it was built with in its metadata, so
+    after a version bump `importlib.metadata` reports the old version until the
+    package is rebuilt. In a checkout, pyproject.toml is the source of truth.
+    """
+    pyproject = Path(__file__).resolve().parents[4] / "pyproject.toml"
+    if not pyproject.is_file():
+        return None
+    try:
+        with pyproject.open("rb") as f:
+            project = tomllib.load(f).get("project", {})
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    if project.get("name") != "garaga":
+        return None
+    return project.get("version")
 
 
 def get_package_version():
+    source_version = _source_checkout_version()
+    if source_version:
+        return source_version
     try:
         __version__ = version("garaga")
     except PackageNotFoundError:

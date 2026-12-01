@@ -14,7 +14,7 @@
         "vk_root": "0x002f850ee998974d6cc00e50cd0814b098c05bfade466d28573240d057f25352"
     },
     "release_info": {
-        "garaga_version": "1.1.0",
+        "garaga_version": "2.0.0",
         "risc0_release": "v3.1.0",
         "cairo_version": "2.22.0",
         "starknet_foundry_version": "0.65.0",
