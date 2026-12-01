@@ -1,0 +1,100 @@
+name: Scarb publish (manual)
+
+# Publishes one Cairo package to the Scarb registry on demand.
+# Use it when a package must be published outside the tag-triggered release,
+# e.g. a corelib_imports version that garaga depends on.
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to publish
+        required: true
+        type: choice
+        options:
+          - corelib_imports
+          - garaga
+      ref:
+        description: Git ref to publish from (branch, tag or commit). Defaults to the branch this workflow runs on.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scarb-publish-${{ inputs.package }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Setup Scarb
+        uses: software-mansion/setup-scarb@v1
+        with:
+          scarb-version: "2.22.0"
+          cache: false
+
+      - name: Resolve package directory and version
+        id: pkg
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          case "$PACKAGE" in
+            corelib_imports) dir=src/corelib_imports ;;
+            garaga) dir=src ;;
+            *) echo "Unknown package: $PACKAGE" >&2; exit 1 ;;
+          esac
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$dir/Scarb.toml" | head -1)
+          if [ -z "$version" ]; then
+            echo "Could not read the version from $dir/Scarb.toml" >&2
+            exit 1
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Publishing $PACKAGE $version from $dir"
+
+      - name: Skip if this version is already published
+        id: registry
+        env:
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          prefix=$(printf '%s' "$PACKAGE" | cut -c1-2)/$(printf '%s' "$PACKAGE" | cut -c3-4)
+          index=$(curl -fsSL "https://scarbs.xyz/api/v1/index/$prefix/$PACKAGE.json" || true)
+          if printf '%s' "$index" | grep -q "\"v\": *\"$VERSION\""; then
+            echo "$PACKAGE $VERSION is already on the registry. Nothing to do."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # garaga's packages carry the maintained contracts' class hashes, so apply
+      # the same declaration gate as the tag-triggered release jobs.
+      - name: Set up Python 3.11
+        if: inputs.package == 'garaga' && steps.registry.outputs.published == 'false'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11.x"
+      - name: Install dependencies
+        if: inputs.package == 'garaga' && steps.registry.outputs.published == 'false'
+        run: make setup
+      - name: Verify Contract Declaration
+        if: inputs.package == 'garaga' && steps.registry.outputs.published == 'false'
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+        run: source venv/bin/activate && python .github/scripts/verify_contracts.py
+
+      - name: Publish to Scarb Registry
+        if: steps.registry.outputs.published == 'false'
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        env:
+          SCARB_REGISTRY_AUTH_TOKEN: ${{ secrets.SCARB_REGISTRY_AUTH_TOKEN }}
+        run: scarb publish
