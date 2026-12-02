@@ -39,7 +39,9 @@ You need:
 
   Use a dedicated dev wallet that has STRK for fees. Never use a treasury, signer or Council wallet. Mainnet declarations cost real fees, so check each one before sending it.
 
-The repository must already have these secrets for CI: `SEPOLIA_RPC_URL`, `MAINNET_RPC_URL`, `PYPI_API_TOKEN`, `NPM_API_TOKEN` and `SCARB_REGISTRY_AUTH_TOKEN`.
+The repository must already have these secrets for CI: `SEPOLIA_RPC_URL`, `MAINNET_RPC_URL`, `PYPI_API_TOKEN` and `SCARB_REGISTRY_AUTH_TOKEN`.
+
+npm uses trusted publishing, so there is no npm token. The `garaga` package on npmjs.com trusts the `keep-starknet-strange/garaga` repository and the `.github/workflows/wasm.yml` workflow. If you rename that workflow, update the trusted publisher on npmjs.com too.
 
 ## Steps
 
@@ -102,6 +104,8 @@ git push origin v<NEW_VERSION>
 Check that the three workflows succeed on the tag, then check that the new version is on PyPI, npm and the Scarb registry.
 
 If a release job fails at "Verify Contract Declaration", declare the missing contract from the tagged commit. Then re-run the failed jobs. You don't need to move the tag.
+
+If a job fails for a reason the workflow itself has to fix, a re-run won't help: a re-run uses the workflow file from the tag. Fix the workflow on `main`, then run **Maturin** (PyPI) or **WASM npm publish** (npm) from the Actions tab on `main`, with `ref` set to the tag and `publish` checked. Both refuse to publish a ref that isn't a tag.
 
 If the Scarb job fails because a dependency isn't on the registry, publish it with **Scarb publish (manual)** (step 5), then re-run the failed Scarb job.
 
