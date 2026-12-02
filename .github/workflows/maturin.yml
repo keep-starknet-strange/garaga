@@ -4,6 +4,21 @@ on:
     tags:
       - '*'
   workflow_dispatch:
+    inputs:
+      ref:
+        description: >-
+          Git ref to build (branch, tag or commit). Defaults to the branch this
+          workflow runs on. Use a release tag, e.g. v2.0.0, to build that release
+          with the current workflow.
+        required: false
+        type: string
+      publish:
+        description: >-
+          Publish the built wheels to PyPI. Only allowed when `ref` is a release
+          tag; contract declarations are verified first, as on a tag push.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +48,13 @@ jobs:
             target: x86_64
           - runner: ubuntu-latest
             target: x86
+            # DNS lookups fail inside the native i686 manylinux images
+            # (quay.io/pypa/manylinux*_i686) on GitHub-hosted runners, so
+            # maturin-action's libatomic install step cannot reach any package
+            # mirror. Cross-compile from the x86_64 rust-cross image instead,
+            # keeping manylinux2014 (glibc 2.17) compatibility.
+            manylinux: '2014'
+            container: ghcr.io/rust-cross/manylinux2014-cross:i686
           - runner: ubuntu-latest
             target: aarch64
           - runner: ubuntu-latest
@@ -43,6 +65,8 @@ jobs:
             target: ppc64le
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-python@v7
         with:
           python-version: |
@@ -56,7 +80,8 @@ jobs:
           target: ${{ matrix.platform.target }}
           args: --release --out dist --find-interpreter --features python
           sccache: 'true'
-          manylinux: auto
+          manylinux: ${{ matrix.platform.manylinux || 'auto' }}
+          container: ${{ matrix.platform.container || '' }}
       - name: Upload wheels
         uses: actions/upload-artifact@v7
         with:
@@ -80,6 +105,8 @@ jobs:
             target: armv7
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-python@v7
         with:
           python-version: |
@@ -114,6 +141,8 @@ jobs:
         python-version: ['3.11', '3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
@@ -143,6 +172,8 @@ jobs:
             target: aarch64
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-python@v7
         with:
           python-version: |
@@ -168,6 +199,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - name: Build sdist
         uses: PyO3/maturin-action@v1
         with:
@@ -182,10 +215,22 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
-    if: "startsWith(github.ref, 'refs/tags/')"  # Only run on tag pushes
+    # Tag pushes, or a manual run with publish enabled for a release tag.
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish && inputs.ref != '')
     needs: [linux, musllinux, windows, macos, sdist]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - name: Check that a manual publish targets a release tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$REF" >/dev/null; then
+            echo "'$REF' is not a tag. Manual publishing is only allowed for release tags." >&2
+            exit 1
+          fi
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
