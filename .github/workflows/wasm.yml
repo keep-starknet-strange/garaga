@@ -169,10 +169,12 @@ jobs:
           SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
           MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
         run: source venv/bin/activate && python .github/scripts/verify_contracts.py
+      # No registry-url: setup-node would then write an .npmrc that
+      # authenticates with NODE_AUTH_TOKEN (a placeholder when unset), which
+      # overrides trusted publishing. npm defaults to registry.npmjs.org.
       - uses: actions/setup-node@v7
         with:
           node-version: 'lts/*'
-          registry-url: 'https://registry.npmjs.org'
       - name: Download package file as artifact
         uses: actions/download-artifact@v8
         with:
@@ -181,6 +183,9 @@ jobs:
       # with the workflow's OIDC identity, configured on npmjs.com for
       # keep-starknet-strange/garaga and .github/workflows/wasm.yml.
       - name: Update npm
-        run: npm install -g npm@^11.5.1
+        run: |
+          npm install -g npm@^11.5.1
+          node --version
+          npm --version
       - name: Publish to npm
         run: npm publish --access=public ./*.tgz
