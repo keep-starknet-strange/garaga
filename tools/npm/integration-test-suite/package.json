@@ -11,8 +11,8 @@
     "test-generate": "npm run build && npm run test-generate --workspaces"
   },
   "devDependencies": {
-    "puppeteer": "^25.16.0",
-    "webpack": "^5.94.0",
+    "puppeteer": "^25.19.0",
+    "webpack": "^5.113.0",
     "webpack-cli": "^7.2.3"
   },
   "dependencies": {
