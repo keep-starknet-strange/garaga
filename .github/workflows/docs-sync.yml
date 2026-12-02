@@ -129,6 +129,14 @@ jobs:
           # Overwrite the working tree with the state of main
           git checkout origin/main -- .
 
+          # `git checkout` never deletes, so also remove files that main no
+          # longer has. Keep docs/gitbook: GitBook may have added pages that
+          # haven't reached main yet through the docs ➜ main PR.
+          comm -23 <(git -c core.quotePath=false ls-files | sort) \
+                   <(git -c core.quotePath=false ls-tree -r --name-only origin/main | sort) \
+            | { grep -v '^docs/gitbook/' || true; } \
+            | while IFS= read -r f; do git rm -q -- "$f"; done
+
           # Stage everything and commit only if something changed
           git add -A
           if git diff --cached --quiet; then
