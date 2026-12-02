@@ -20,10 +20,8 @@ updates:
       - /
       - /tools/sp1_verifier
       - /src/contracts/risc0_sample_app/fibonacci_prover
-      # Not the guest (methods/guest, its own workspace): any change to its
-      # Cargo.lock changes the guest image ID, which invalidates the committed
-      # proof.json and calldata. Bump guest dependencies deliberately, together
-      # with a regenerated proof (see fibonacci_prover/README.md).
+      # The guest declares its own workspace, outside the host/methods workspace.
+      - /src/contracts/risc0_sample_app/fibonacci_prover/methods/guest
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
