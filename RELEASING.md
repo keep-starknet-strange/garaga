@@ -43,6 +43,8 @@ The repository must already have these secrets for CI: `SEPOLIA_RPC_URL`, `MAINN
 
 npm uses trusted publishing, so there is no npm token. The `garaga` package on npmjs.com trusts the `keep-starknet-strange/garaga` repository and the `.github/workflows/wasm.yml` workflow. If you rename that workflow, update the trusted publisher on npmjs.com too.
 
+The trusted publisher must allow the **npm publish** action, under "Allowed actions". A new trusted publisher may allow only `npm stage publish`, and then the release job fails with `403 Forbidden ... OIDC permission denied for this action`. After changing the setting, wait a minute before re-running the failed job.
+
 ## Steps
 
 ### 1. Bump the version
