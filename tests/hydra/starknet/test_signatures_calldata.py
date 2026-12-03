@@ -85,6 +85,25 @@ def test_eddsa_25519_signatures(prepend_public_key, full=False):
         ), f"Mismatch in EdDSA calldata for test vector {i}"
 
 
+def test_eddsa_25519_rejects_non_canonical_s():
+    # RFC 8032 section 5.1.7: the signature is invalid unless 0 <= S < L.
+    # S + L passes the group equation, but the Cairo verifier rejects it.
+    with open("tests/ed25519_test_vectors.json", "r") as f:
+        test_vector = json.load(f)[0]
+
+    signature = EdDSA25519Signature.from_json(test_vector)
+    assert signature.is_valid()
+
+    n = signature.curve.n
+    non_canonical = EdDSA25519Signature(
+        Ry_twisted=signature.Ry_twisted,
+        s=signature.s + n,
+        Py_twisted=signature.Py_twisted,
+        msg=signature.msg,
+    )
+    assert not non_canonical.is_valid()
+
+
 @pytest.mark.parametrize("prepend_public_key", [True, False])
 def test_rsa2048_calldata_lengths(prepend_public_key):
     signature = RSA2048Signature.sample(seed=0)
