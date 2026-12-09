@@ -609,6 +609,11 @@ class EdDSA25519Signature:
 
     def is_valid(self) -> bool:
         s = self.s
+        # RFC 8032, section 5.1.7: S must be in range 0 <= S < L. A non-canonical
+        # S + L satisfies the group equation, but it is a malleable signature and the
+        # Cairo verifier rejects it ('unreduced scalar').
+        if not 0 <= s < self.curve.n:
+            return False
 
         R, A, h = self.deserialize_R_A_h()
         G_neg = G1Point.get_nG(self.curve_id, -1)
