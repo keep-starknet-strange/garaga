@@ -50,7 +50,7 @@ pub impl G1PointImpl of G1PointTrait {
                 };
 
                 let x_sq_phi_P = scalar_mul_by_bls12_381_seed_square(phi_p);
-                if !ec_safe_add(*self, x_sq_phi_P, curve_index).is_infinity() {
+                if !ec_safe_add_canonical(*self, x_sq_phi_P, modulus, curve_index).is_infinity() {
                     panic_with_felt252('bls12-381 pt not in subgroup');
                 }
             }, // BLS12-381
@@ -103,6 +103,29 @@ pub fn ec_safe_add(p: G1Point, q: G1Point, curve_index: usize) -> G1Point {
         let (res) = ec::run_ADD_EC_POINT_circuit(p, q, modulus);
         return res;
     }
+}
+
+// Fast complete addition when both operands are already canonical (< modulus) on-curve points
+// (or (0, 0) infinity) over an odd prime field.
+#[inline(never)]
+pub fn ec_safe_add_canonical(
+    p: G1Point, q: G1Point, modulus: CircuitModulus, curve_index: usize,
+) -> G1Point {
+    if p.is_infinity() {
+        return q;
+    }
+    if q.is_infinity() {
+        return p;
+    }
+    if p.x == q.x {
+        if p.y == q.y && !p.y.is_zero() {
+            let (res) = ec::run_DOUBLE_EC_POINT_circuit(p, get_a(curve_index), modulus);
+            return res;
+        }
+        return G1PointZero::zero();
+    }
+    let (res) = ec::run_ADD_EC_POINT_circuit(p, q, modulus);
+    res
 }
 
 pub fn _ec_safe_add(
@@ -224,7 +247,7 @@ pub fn msm_fake_glv(
                 curve_index,
             )
         };
-        acc = _ec_safe_add(acc, temp, modulus, curve_index);
+        acc = ec_safe_add_canonical(acc, temp, modulus, curve_index);
     }
     return acc;
 }
@@ -240,13 +263,16 @@ fn _scalar_mul_fake_glv(
     hint: FakeGlvHint,
     curve_index: usize,
 ) -> G1Point {
-    if scalar.is_zero() || point.is_infinity() {
+    if point.is_infinity() {
         return G1PointZero::zero();
     }
     if curve_index == 4 {
         point.assert_on_curve_excluding_infinity(curve_index);
     } else {
         point.assert_in_subgroup_excluding_infinity(curve_index);
+    }
+    if scalar.is_zero() {
+        return G1PointZero::zero();
     }
 
     if scalar.is_one() {
@@ -330,7 +356,9 @@ fn _scalar_mul_fake_glv(
     // Add corrected point for the last bits 2-1 at position 16 in Ts array.
     let last_selector = *selectors.pop_front().unwrap();
     let last_selector_pt = *Ts[last_selector];
-    let last_selector_pt_corrected = _ec_safe_add(last_selector_pt, R2, modulus, curve_index);
+    let last_selector_pt_corrected = ec_safe_add_canonical(
+        last_selector_pt, R2, modulus, curve_index,
+    );
     if last_selector_pt_corrected.is_infinity() {
         // The affine ladder can accept infinity as an off-curve (0,0) input without inversion
         // failure.
@@ -351,7 +379,7 @@ fn _scalar_mul_fake_glv(
     let Bi = *Ts[selector_y];
 
     let (Acc) = ec::run_DOUBLE_EC_POINT_circuit(T2, A_weirstrass, modulus);
-    let mut Acc = _ec_safe_add(Acc, Bi, modulus, curve_index);
+    let mut Acc = ec_safe_add_canonical(Acc, Bi, modulus, curve_index);
 
     // assert(selectors.len() == 63, 'wrong number of selectors');
     // 7 iterations* 9 * 2 bits = 63 * 2 = 126 bits.
@@ -395,14 +423,14 @@ fn _scalar_mul_fake_glv(
     }
 
     let Acc = if s1lsb == 0 {
-        _ec_safe_add(
+        ec_safe_add_canonical(
             Acc, G1Point { x: point.x, y: neg_mod_p(point.y, modulus) }, modulus, curve_index,
         )
     } else {
         Acc
     };
     let Acc = if s2lsb == 0 {
-        _ec_safe_add(Acc, G1Point { x: hint.Q.x, y: R0y }, modulus, curve_index)
+        ec_safe_add_canonical(Acc, G1Point { x: hint.Q.x, y: R0y }, modulus, curve_index)
     } else {
         Acc
     };
@@ -413,6 +441,7 @@ fn _scalar_mul_fake_glv(
     return hint.Q;
 }
 
+#[inline(never)]
 fn double_point_safe(point: G1Point, modulus: CircuitModulus, curve_index: usize) -> G1Point {
     if point.y.is_zero() {
         return G1PointZero::zero();
@@ -427,13 +456,14 @@ fn mul_by_8(point: G1Point, modulus: CircuitModulus) -> G1Point {
     double_point_safe(point, modulus, 4)
 }
 
+#[inline(never)]
 fn mul_by_u128(
     mut point: G1Point, mut scalar: u128, modulus: CircuitModulus, curve_index: usize,
 ) -> G1Point {
     let mut result = G1PointZero::zero();
     while scalar != 0 {
         if scalar % 2 == 1 {
-            result = _ec_safe_add(result, point, modulus, curve_index);
+            result = ec_safe_add_canonical(result, point, modulus, curve_index);
         }
         scalar = scalar / 2;
         if scalar != 0 {
@@ -455,7 +485,9 @@ fn assert_fake_glv_complete(
     let signed_q = G1Point { x: q.x, y: mul_mod_p(q.y, s2_sign, modulus) };
     let lhs = mul_by_u128(point, s1, modulus, curve_index);
     let rhs = mul_by_u128(signed_q, s2, modulus, curve_index);
-    assert(_ec_safe_add(lhs, rhs, modulus, curve_index).is_infinity(), 'wrong FakeGLV result');
+    assert(
+        ec_safe_add_canonical(lhs, rhs, modulus, curve_index).is_infinity(), 'wrong FakeGLV result',
+    );
 }
 
 fn scalar_mul_fake_glv_ed25519(
@@ -469,10 +501,13 @@ fn scalar_mul_fake_glv_ed25519(
     hint: FakeGlvHint,
     cofactor_preimage: G1Point,
 ) -> G1Point {
-    if scalar.is_zero() || point.is_infinity() {
+    if point.is_infinity() {
         return G1PointZero::zero();
     }
     point.assert_on_curve_excluding_infinity(4);
+    if scalar.is_zero() {
+        return G1PointZero::zero();
+    }
     if !hint.Q.is_infinity() {
         hint.Q.assert_on_curve_excluding_infinity(4);
     }
@@ -489,7 +524,7 @@ fn scalar_mul_fake_glv_ed25519(
     if !cofactor_preimage.is_infinity() {
         cofactor_preimage.assert_on_curve_excluding_infinity(4);
     }
-    let difference = _ec_safe_add(hint.Q, torsion_result.negate(4), modulus, 4);
+    let difference = ec_safe_add_canonical(hint.Q, torsion_result.negate(4), modulus, 4);
     assert(mul_by_8(cofactor_preimage, modulus) == difference, 'Wrong Ed25519 cofactor preimage');
 
     let q8 = mul_by_8(hint.Q, modulus);
@@ -550,16 +585,20 @@ fn msm_glv_fake_glv(
         match pt.is_infinity() {
             true => { acc = acc; },
             false => {
-                if curve_index == 1 && !scalar_u384.is_zero() {
+                let q_verified = if curve_index == 1 {
                     assert_bls12_381_cofactor_preimage(pt, point_preimage, modulus);
-                    if !scalar_u384.is_one() && scalar_u384 != min_one {
+                    if !scalar_u384.is_zero() && !scalar_u384.is_one() && scalar_u384 != min_one {
                         assert_bls12_381_cofactor_preimage(
                             glv_fake_glv_hint.Q, q_preimage, modulus,
                         );
+                        true
+                    } else {
+                        false
                     }
                 } else {
                     pt.assert_on_curve_excluding_infinity(curve_index);
-                }
+                    false
+                };
                 let temp = scalar_mul_glv_and_fake_glv_verified(
                     pt,
                     scalar_u384,
@@ -571,8 +610,9 @@ fn msm_glv_fake_glv(
                     min_one,
                     nG,
                     curve_index,
+                    q_verified,
                 );
-                acc = _ec_safe_add(acc, temp, modulus, curve_index);
+                acc = ec_safe_add_canonical(acc, temp, modulus, curve_index);
             },
         }
     }
@@ -597,9 +637,15 @@ pub fn _scalar_mul_glv_and_fake_glv(
     curve_index: usize,
 ) -> G1Point {
     point.assert_in_subgroup_excluding_infinity(curve_index);
-    if !scalar.is_zero() && !scalar.is_one() && scalar != minus_one {
-        hint.Q.assert_in_subgroup_excluding_infinity(curve_index);
-    }
+    let q_verified = if curve_index == 1
+        && !scalar.is_zero()
+        && !scalar.is_one()
+        && scalar != minus_one {
+        hint.Q.assert_in_subgroup_excluding_infinity(1);
+        true
+    } else {
+        false
+    };
     scalar_mul_glv_and_fake_glv_verified(
         point,
         scalar,
@@ -611,35 +657,156 @@ pub fn _scalar_mul_glv_and_fake_glv(
         minus_one,
         n_bits_G,
         curve_index,
+        q_verified,
     )
 }
 
 fn assert_bls12_381_cofactor_preimage(point: G1Point, preimage: G1Point, modulus: CircuitModulus) {
-    if !point.is_infinity() {
-        point.assert_on_curve_excluding_infinity(1);
-    }
+    point.assert_on_curve_excluding_infinity(1);
     if !preimage.is_infinity() {
         preimage.assert_on_curve_excluding_infinity(1);
     }
     // This exponent kills all cofactor torsion and is coprime to the prime subgroup order.
     let a = get_a(1);
     let result = double_n_times_safe(preimage, 1, modulus, a);
-    let result = _ec_safe_add(result, preimage, modulus, 1);
+    let result = ec_safe_add_canonical(result, preimage, modulus, 1);
     let result = double_n_times_safe(result, 2, modulus, a);
-    let result = _ec_safe_add(result, preimage, modulus, 1);
+    let result = ec_safe_add_canonical(result, preimage, modulus, 1);
     let result = double_n_times_safe(result, 3, modulus, a);
-    let result = _ec_safe_add(result, preimage, modulus, 1);
+    let result = ec_safe_add_canonical(result, preimage, modulus, 1);
     let result = double_n_times_safe(result, 9, modulus, a);
-    let result = _ec_safe_add(result, preimage, modulus, 1);
+    let result = ec_safe_add_canonical(result, preimage, modulus, 1);
     let result = double_n_times_safe(result, 32, modulus, a);
-    let result = _ec_safe_add(result, preimage, modulus, 1);
+    let result = ec_safe_add_canonical(result, preimage, modulus, 1);
     let result = double_n_times_safe(result, 16, modulus, a);
-    let result = _ec_safe_add(result, preimage, modulus, 1);
+    let result = ec_safe_add_canonical(result, preimage, modulus, 1);
     assert(result == point, 'Wrong BLS cofactor preimage');
 }
 
-fn double_n_times_safe(p: G1Point, n: usize, modulus: CircuitModulus, a: u384) -> G1Point {
+#[inline(never)]
+fn glv_complete_fallback(
+    point: G1Point,
+    q: G1Point,
+    P1y: u384,
+    Phi_P1y: u384,
+    Q0y: u384,
+    Phi_Q0y: u384,
+    _u1: u128,
+    _u2: u128,
+    _v1: u128,
+    _v2: u128,
+    third_root_of_unity: u384,
+    modulus: CircuitModulus,
+    curve_index: usize,
+) -> G1Point {
+    assert(
+        _u1 < 0x20000000000000000
+            && _u2 < 0x20000000000000000
+            && _v1 < 0x20000000000000000
+            && _v2 < 0x20000000000000000,
+        'GLV coefficient out of range',
+    );
+    let phi_px = mul_mod_p(point.x, third_root_of_unity, modulus);
+    let phi_qx = mul_mod_p(q.x, third_root_of_unity, modulus);
+    let a = mul_by_u128(G1Point { x: point.x, y: P1y }, _u1, modulus, curve_index);
+    let b = mul_by_u128(G1Point { x: phi_px, y: Phi_P1y }, _u2, modulus, curve_index);
+    let c = mul_by_u128(G1Point { x: q.x, y: neg_mod_p(Q0y, modulus) }, _v1, modulus, curve_index);
+    let d = mul_by_u128(
+        G1Point { x: phi_qx, y: neg_mod_p(Phi_Q0y, modulus) }, _v2, modulus, curve_index,
+    );
+    let sum = ec_safe_add_canonical(
+        ec_safe_add_canonical(a, b, modulus, curve_index),
+        ec_safe_add_canonical(c, d, modulus, curve_index),
+        modulus,
+        curve_index,
+    );
+    assert(sum.is_infinity(), 'Wrong Glv&FakeGLV result');
+    q
+}
+// Complete 8-step doubling circuit on short-Weierstrass curves with a = 0 over an odd prime field.
+// If any intermediate y coordinate is 0, inversion of 2*y fails with a verified failure guarantee,
+// which implies [2]P_i = O and therefore [2^8]P_0 = O.
+#[inline(never)]
+fn double_8_a_eq_0_safe(p: G1Point, modulus: CircuitModulus) -> G1Point {
+    if p.is_infinity() {
+        return G1PointZero::zero();
+    }
+    let x0 = CircuitElement::<CircuitInput<0>> {};
+    let y0 = CircuitElement::<CircuitInput<1>> {};
+
+    let x0_sq = circuit_mul(x0, x0);
+    let l0 = circuit_mul(
+        circuit_add(circuit_add(x0_sq, x0_sq), x0_sq), circuit_inverse(circuit_add(y0, y0)),
+    );
+    let x1 = circuit_sub(circuit_sub(circuit_mul(l0, l0), x0), x0);
+    let y1 = circuit_sub(circuit_mul(l0, circuit_sub(x0, x1)), y0);
+
+    let x1_sq = circuit_mul(x1, x1);
+    let l1 = circuit_mul(
+        circuit_add(circuit_add(x1_sq, x1_sq), x1_sq), circuit_inverse(circuit_add(y1, y1)),
+    );
+    let x2 = circuit_sub(circuit_sub(circuit_mul(l1, l1), x1), x1);
+    let y2 = circuit_sub(circuit_mul(l1, circuit_sub(x1, x2)), y1);
+
+    let x2_sq = circuit_mul(x2, x2);
+    let l2 = circuit_mul(
+        circuit_add(circuit_add(x2_sq, x2_sq), x2_sq), circuit_inverse(circuit_add(y2, y2)),
+    );
+    let x3 = circuit_sub(circuit_sub(circuit_mul(l2, l2), x2), x2);
+    let y3 = circuit_sub(circuit_mul(l2, circuit_sub(x2, x3)), y2);
+
+    let x3_sq = circuit_mul(x3, x3);
+    let l3 = circuit_mul(
+        circuit_add(circuit_add(x3_sq, x3_sq), x3_sq), circuit_inverse(circuit_add(y3, y3)),
+    );
+    let x4 = circuit_sub(circuit_sub(circuit_mul(l3, l3), x3), x3);
+    let y4 = circuit_sub(circuit_mul(l3, circuit_sub(x3, x4)), y3);
+
+    let x4_sq = circuit_mul(x4, x4);
+    let l4 = circuit_mul(
+        circuit_add(circuit_add(x4_sq, x4_sq), x4_sq), circuit_inverse(circuit_add(y4, y4)),
+    );
+    let x5 = circuit_sub(circuit_sub(circuit_mul(l4, l4), x4), x4);
+    let y5 = circuit_sub(circuit_mul(l4, circuit_sub(x4, x5)), y4);
+
+    let x5_sq = circuit_mul(x5, x5);
+    let l5 = circuit_mul(
+        circuit_add(circuit_add(x5_sq, x5_sq), x5_sq), circuit_inverse(circuit_add(y5, y5)),
+    );
+    let x6 = circuit_sub(circuit_sub(circuit_mul(l5, l5), x5), x5);
+    let y6 = circuit_sub(circuit_mul(l5, circuit_sub(x5, x6)), y5);
+
+    let x6_sq = circuit_mul(x6, x6);
+    let l6 = circuit_mul(
+        circuit_add(circuit_add(x6_sq, x6_sq), x6_sq), circuit_inverse(circuit_add(y6, y6)),
+    );
+    let x7 = circuit_sub(circuit_sub(circuit_mul(l6, l6), x6), x6);
+    let y7 = circuit_sub(circuit_mul(l6, circuit_sub(x6, x7)), y6);
+
+    let x7_sq = circuit_mul(x7, x7);
+    let l7 = circuit_mul(
+        circuit_add(circuit_add(x7_sq, x7_sq), x7_sq), circuit_inverse(circuit_add(y7, y7)),
+    );
+    let x8 = circuit_sub(circuit_sub(circuit_mul(l7, l7), x7), x7);
+    let y8 = circuit_sub(circuit_mul(l7, circuit_sub(x7, x8)), y7);
+
+    match (x8, y8).new_inputs().next_2(p.x).next_2(p.y).done_2().eval(modulus) {
+        Result::Ok(outputs) => G1Point { x: outputs.get_output(x8), y: outputs.get_output(y8) },
+        Result::Err(_) => G1PointZero::zero(),
+    }
+}
+
+fn double_n_times_safe(p: G1Point, mut n: usize, modulus: CircuitModulus, a: u384) -> G1Point {
     let mut result = p;
+    if a.is_zero() {
+        while n >= 8 {
+            if result.is_infinity() {
+                return G1PointZero::zero();
+            }
+            result = double_8_a_eq_0_safe(result, modulus);
+            n -= 8;
+        }
+    }
     for _ in 0..n {
         if result.y.is_zero() {
             return G1PointZero::zero();
@@ -661,6 +828,7 @@ fn scalar_mul_glv_and_fake_glv_verified(
     minus_one: u384,
     n_bits_G: G1Point,
     curve_index: usize,
+    q_on_curve_verified: bool,
 ) -> G1Point {
     if scalar.is_zero() {
         return G1PointZero::zero();
@@ -673,7 +841,9 @@ fn scalar_mul_glv_and_fake_glv_verified(
         return G1Point { x: point.x, y: neg_mod_p(point.y, modulus) };
     }
 
-    hint.Q.assert_on_curve_excluding_infinity(curve_index);
+    if !q_on_curve_verified {
+        hint.Q.assert_on_curve_excluding_infinity(curve_index);
+    }
 
     let one_u384: u384 = u384 { limb0: 1, limb1: 0, limb2: 0, limb3: 0 };
 
@@ -725,13 +895,6 @@ fn scalar_mul_glv_and_fake_glv_verified(
     let _u2: u128 = upcast(_u2_abs);
     let _v1: u128 = upcast(_v1_abs);
     let _v2: u128 = upcast(_v2_abs);
-    assert(
-        _u1 < 0x20000000000000000
-            && _u2 < 0x20000000000000000
-            && _v1 < 0x20000000000000000
-            && _v2 < 0x20000000000000000,
-        'GLV coefficient out of range',
-    );
 
     // At this point ~ 631 steps.
 
@@ -828,34 +991,21 @@ fn scalar_mul_glv_and_fake_glv_verified(
         match prepared {
         Option::Some(points) => points,
         Option::None => {
-            let phi_px = mul_mod_p(point.x, third_root_of_unity, modulus);
-            let phi_qx = mul_mod_p(hint.Q.x, third_root_of_unity, modulus);
-            let a = mul_by_u128(
-                G1Point { x: point.x, y: P1y }, upcast(_u1_abs), modulus, curve_index,
-            );
-            let b = mul_by_u128(
-                G1Point { x: phi_px, y: Phi_P1y }, upcast(_u2_abs), modulus, curve_index,
-            );
-            let c = mul_by_u128(
-                G1Point { x: hint.Q.x, y: neg_mod_p(Q0y, modulus) },
-                upcast(_v1_abs),
+            return glv_complete_fallback(
+                point,
+                hint.Q,
+                P1y,
+                Phi_P1y,
+                Q0y,
+                Phi_Q0y,
+                _u1,
+                _u2,
+                _v1,
+                _v2,
+                third_root_of_unity,
                 modulus,
                 curve_index,
             );
-            let d = mul_by_u128(
-                G1Point { x: phi_qx, y: neg_mod_p(Phi_Q0y, modulus) },
-                upcast(_v2_abs),
-                modulus,
-                curve_index,
-            );
-            let sum = _ec_safe_add(
-                _ec_safe_add(a, b, modulus, curve_index),
-                _ec_safe_add(c, d, modulus, curve_index),
-                modulus,
-                curve_index,
-            );
-            assert(sum.is_infinity(), 'Wrong Glv&FakeGLV result');
-            return hint.Q;
         },
     };
     let Bs: Span<G1Point> = array![
@@ -902,24 +1052,24 @@ fn scalar_mul_glv_and_fake_glv_verified(
 
     // println!("Acc final: {:?}", Acc);
     let Acc = if u1lsb == 0 {
-        _ec_safe_add(Acc, P0, modulus, curve_index)
+        ec_safe_add_canonical(Acc, P0, modulus, curve_index)
     } else {
         Acc
     };
     let Acc = if u2lsb == 0 {
-        _ec_safe_add(Acc, G1Point { x: Phi_P0x, y: Phi_P0y }, modulus, curve_index)
+        ec_safe_add_canonical(Acc, G1Point { x: Phi_P0x, y: Phi_P0y }, modulus, curve_index)
     } else {
         Acc
     };
 
     let Acc = if v1lsb == 0 {
-        _ec_safe_add(Acc, Q0, modulus, curve_index)
+        ec_safe_add_canonical(Acc, Q0, modulus, curve_index)
     } else {
         Acc
     };
 
     let Acc = if v2lsb == 0 {
-        _ec_safe_add(Acc, G1Point { x: Phi_Q0x, y: Phi_Q0y }, modulus, curve_index)
+        ec_safe_add_canonical(Acc, G1Point { x: Phi_Q0x, y: Phi_Q0y }, modulus, curve_index)
     } else {
         Acc
     };
@@ -956,8 +1106,14 @@ fn scalar_mul_by_bls12_381_seed_square(q: G1Point) -> G1Point {
     return z;
 }
 
-pub fn double_n_times(p: G1Point, n: usize, modulus: CircuitModulus, a: u384) -> G1Point {
+pub fn double_n_times(p: G1Point, mut n: usize, modulus: CircuitModulus, a: u384) -> G1Point {
     let mut res = p;
+    if a.is_zero() {
+        while n >= 8 {
+            res = double_8_a_eq_0_safe(res, modulus);
+            n -= 8;
+        }
+    }
     for _ in 0..n {
         let (tmp) = ec::run_DOUBLE_EC_POINT_circuit(res, a, modulus);
         res = tmp;
@@ -1271,6 +1427,19 @@ pub fn double_and_add_8(
         .expect('double_and_add_8 failed')
 }
 
+#[inline(never)]
+fn double_and_add_8_glv_fallback(
+    p: G1Point, qs: Span<G1Point>, modulus: CircuitModulus,
+) -> G1Point {
+    // GLV curves have a=0.
+    let mut result = p;
+    for q in qs {
+        result = double_point_safe(result, modulus, 0);
+        result = ec_safe_add_canonical(result, *q, modulus, 0);
+    }
+    result
+}
+
 #[inline(always)]
 fn double_and_add_8_glv(
     p: G1Point,
@@ -1286,26 +1455,8 @@ fn double_and_add_8_glv(
 ) -> G1Point {
     match try_double_and_add_8(p, q0, q1, q2, q3, q4, q5, q6, q7, modulus) {
         Option::Some(result) => result,
-        Option::None => {
-            // GLV curves have a=0. The public generic helper remains incomplete.
-            let mut result = p;
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q0, modulus, 0);
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q1, modulus, 0);
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q2, modulus, 0);
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q3, modulus, 0);
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q4, modulus, 0);
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q5, modulus, 0);
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q6, modulus, 0);
-            result = double_point_safe(result, modulus, 0);
-            result = _ec_safe_add(result, q7, modulus, 0);
-            result
-        },
+        Option::None => double_and_add_8_glv_fallback(
+            p, array![q0, q1, q2, q3, q4, q5, q6, q7].span(), modulus,
+        ),
     }
 }

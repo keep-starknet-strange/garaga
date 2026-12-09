@@ -80,6 +80,29 @@ BLS12-381 and ED25519 spend more resources to enforce the missing subgroup or to
 `test_decrypt_at_round` remains at 289,977 steps and a weighted score of 89,953,552.
 The raw dataset also records every measured EdDSA message size and signature curve.
 
+### Post-rebase Cairo 2.22.0 / Starknet Foundry 0.65.0 measurements (Barretenberg v6 + Cairo GLV optimizations)
+
+Rebasing onto `main` after Barretenberg v6 (`PR #591`) and Sierra `1.10.0` (`Scarb 2.22.0`, `snforge 0.65.0`), extending GLV + Fake-GLV soundness to `honk_scalar_mul`, deduplicating `IS_ON_CURVE_G1` on `hint.Q`, batching 8-fold `a = 0` doublings (`double_8_a_eq_0_safe`), and outlining cold complete-arithmetic fallbacks yields the following paired measurements against `be26f9c2` (`corelib_imports 0.1.5` on `origin/main`):
+
+| Test | Cairo steps: before → after | Weighted score: before → after | Score change | Runner L2 gas: before → after |
+|---|---:|---:|---:|---:|
+| `test_msm_BN254_1P` | 8,831 → 9,253 | 2,050,678 → 1,989,954 | -2.96% | 12.12M → 11.12M (-8.25%) |
+| `test_msm_BLS12_381_1P` | 8,894 → 17,479 | 2,062,374 → 3,995,882 | +93.75% | 12.20M → 23.88M (+95.74%) |
+| `test_msm_SECP256K1_1P` | 9,114 → 9,457 | 2,094,954 → 2,021,214 | -3.52% | 12.32M → 11.24M (-8.77%) |
+| `test_msm_SECP256R1_1P` | 6,871 → 7,530 | 2,207,716 → 2,277,760 | +3.17% | 15.92M → 16.00M (+0.50%) |
+| `test_msm_ED25519_1P` | 6,719 → 10,087 | 2,179,098 → 2,692,392 | +23.56% | 15.76M → 17.76M (+12.69%) |
+| `test_msm_GRUMPKIN_1P` | 6,728 → 7,348 | 2,179,998 → 2,246,142 | +3.03% | 15.76M → 15.84M (+0.51%) |
+| `test_msm_BLS12_381_12P` | 103,386 → 205,747 | 24,603,402 → 47,708,380 | +93.91% | 148.60M → 288.40M (+94.08%) |
+| `test_msm_ED25519_12P` | 78,485 → 119,883 | 26,184,742 → 32,533,230 | +24.24% | 192.08M → 217.00M (+12.97%) |
+| Groth16 BN254 (`1` input) | 229,811 → 230,159 | 34,206,379 → 34,137,283 | -0.20% | 107.44M → 106.40M (-0.97%) |
+| Groth16 BLS12-381 (`1` input) | 333,120 → 306,359 | 47,714,518 → 45,144,194 | -5.39% | 144.48M → 144.32M (-0.11%) |
+| Noir Ultra Keccak ZK Honk (`example`) | 640,577 → 628,264 | 135,004,434 → 129,405,658 | -4.15% | 603.52M → 559.28M (-7.33%) |
+| Noir Ultra Keccak ZK Honk (`recursive`) | 823,128 → 806,677 | 176,164,941 → 168,755,007 | -4.21% | 787.72M → 729.20M (-7.43%) |
+| RISC0 Groth16 BN254 | 270,145 → 270,966 | 43,413,327 → 43,299,327 | -0.26% | 119.88M → 117.96M (-1.60%) |
+| SP1 Groth16 BN254 | 273,300 → 274,060 | 41,651,934 → 41,412,102 | -0.58% | 132.72M → 129.52M (-2.41%) |
+
+`noir_ultra_keccak_zk_honk_max_log_n` compiles to `67,834` CASM felts against Starknet's `81,290`-felt limit (`./tools/make/bytecode_check_max_log_n.sh`).
+
 ## Host production and calldata
 
 The benchmark measures complete, uncached one-point calldata production through the public Python and Rust APIs.

@@ -260,7 +260,7 @@ def _get_msm_kzg_template(
                     continue;
                 }};
                 let temp = honk_scalar_mul(pt, scalar, glv_fake_glv_hint);
-                P_1 = _ec_safe_add(P_1, temp, mod_bn, 0);
+                P_1 = ec_safe_add_canonical(P_1, temp, mod_bn, 0);
             }}
 
             let P_2:G1Point = full_proof.proof.kzg_quotient.into();
@@ -415,7 +415,7 @@ pub trait IUltraKeccakZKHonkVerifier<TContractState> {{
 mod UltraKeccakZKHonkVerifier {{
     use garaga::definitions::{{G1Point, G1G2Pair, BN254, get_BN254_modulus, get_GRUMPKIN_modulus, u384}};
     use garaga::pairing_check::{{multi_pairing_check_bn254_2P_2F, MPCheckHintBN254}};
-    use garaga::ec_ops::{{G1PointTrait, _ec_safe_add}};
+    use garaga::ec_ops::{{G1PointTrait, ec_safe_add_canonical}};
     use super::{{vk, precomputed_lines, {imports_str}}};
     use garaga::apps::noir::{{ZKHonkProof, G2_POINT_KZG_1, G2_POINT_KZG_2, validate_zk_honk_proof, aggregate_pairing_accumulator, honk_scalar_mul, HonkScalarMulHint}};
     use garaga::apps::noir::zk_honk_transcript::{{Point256IntoCircuitPoint, KeccakHasherState, ZKHonkTranscriptTrait, ZK_BATCHED_RELATION_PARTIAL_LENGTH}};

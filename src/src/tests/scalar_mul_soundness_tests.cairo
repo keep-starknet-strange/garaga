@@ -1423,3 +1423,54 @@ fn test_fake_glv_infinite_correction_rejects_wrong_output() {
     };
     fake_mul(get_G(3), scalar, 3, FakeGlvHint { Q: q, s1: 2, s2: 4 }, G1PointZero::zero());
 }
+
+#[test]
+#[should_panic(expected: ('GLV denominator is zero',))]
+fn test_bls12_381_msm_rejects_zero_denominator() {
+    let point = get_G(1);
+    let q = ec_safe_add(point, ec_safe_add(point, point, 1), 1);
+    let pre = bls_generator_preimage();
+    let q_pre = ec_safe_add(pre, ec_safe_add(pre, pre, 1), 1);
+    let mut data = array![];
+    GlvFakeGlvHint { Q: q, u1: 0, u2: 0, v1: 0, v2: 0 }.serialize(ref data);
+    pre.serialize(ref data);
+    q_pre.serialize(ref data);
+    msm_g1(array![point].span(), array![2].span(), 1, data.span());
+}
+
+#[test]
+#[should_panic(expected: ('GLV denominator is zero',))]
+fn test_secp256k1_msm_rejects_zero_denominator() {
+    let point = get_G(2);
+    let q = ec_safe_add(point, ec_safe_add(point, point, 2), 2);
+    glv_mul(point, 2, 2, GlvFakeGlvHint { Q: q, u1: 0, u2: 0, v1: 0, v2: 0 });
+}
+
+#[test]
+#[should_panic(expected: ('Wrong BLS cofactor preimage',))]
+fn test_bls12_381_msm_rejects_torsion_input_at_zero_scalar() {
+    let torsion = G1Point { x: 0_u128.into(), y: 2_u128.into() };
+    let mut data = array![];
+    GlvFakeGlvHint { Q: G1PointZero::zero(), u1: 0, u2: 0, v1: 0, v2: 0 }.serialize(ref data);
+    G1PointZero::zero().serialize(ref data);
+    G1PointZero::zero().serialize(ref data);
+    msm_g1(array![torsion].span(), array![0].span(), 1, data.span());
+}
+
+#[test]
+#[should_panic(expected: ('point not on curve',))]
+fn test_fake_glv_msm_rejects_off_curve_input_at_zero_scalar() {
+    let off_curve = G1Point { x: 1_u128.into(), y: 1_u128.into() };
+    fake_mul(
+        off_curve, 0, 3, FakeGlvHint { Q: G1PointZero::zero(), s1: 0, s2: 0 }, G1PointZero::zero(),
+    );
+}
+
+#[test]
+#[should_panic(expected: ('point not on curve',))]
+fn test_ed25519_msm_rejects_off_curve_input_at_zero_scalar() {
+    let off_curve = G1Point { x: 1_u128.into(), y: 1_u128.into() };
+    fake_mul(
+        off_curve, 0, 4, FakeGlvHint { Q: G1PointZero::zero(), s1: 0, s2: 0 }, G1PointZero::zero(),
+    );
+}
