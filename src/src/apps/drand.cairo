@@ -9,10 +9,14 @@ use garaga::circuits::ec::{run_ADD_EC_POINT_circuit, run_CLEAR_COFACTOR_BLS12_38
 use garaga::circuits::isogeny::run_BLS12_381_APPLY_ISOGENY_BLS12_381_circuit;
 use garaga::core::circuit::{AddInputResultTrait2, CircuitOutputsTrait, EvalCircuitTrait};
 use garaga::definitions::{
-    BLS_G2_GENERATOR, G1Point, G2Point, deserialize_u384, get_BLS12_381_modulus, serialize_u384,
+    BLS12_381, BLS_G2_GENERATOR, G1Point, G2Point, deserialize_u384, get_BLS12_381_modulus,
+    serialize_u384,
 };
+use garaga::ec_ops::G1PointTrait;
 use garaga::ec_ops_g2;
+use garaga::ec_ops_g2::G2PointTrait;
 use garaga::single_pairing_tower::{final_exp_bls12_381_tower, miller_loop_bls12_381_tower};
+use garaga::utils::u384_lt;
 
 // Chain: 52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971
 //   Public Key:
@@ -407,6 +411,7 @@ fn map_to_curve_inner_2(_neg_ta: u384, _num_x1: u384) -> (u384, u384) {
 fn map_to_curve_inner_final_quad_res(
     _num_x1: u384, _gx1: u384, _y1_hint: u384, __parity_flag: bool, _div: u384, u: u384,
 ) -> G1Point {
+    assert(u384_lt(_y1_hint, BLS12_381.p), 'm2c y1 not canonical');
     let num_x1 = CircuitElement::<CircuitInput<0>> {};
     let gx1 = CircuitElement::<CircuitInput<1>> {};
     let y1_hint = CircuitElement::<CircuitInput<2>> {};
@@ -464,6 +469,7 @@ fn map_to_curve_inner_final_quad_res(
 fn map_to_curve_inner_final_not_quad_res(
     _num_x1: u384, _y1_hint: u384, __parity_flag: bool, _div: u384, _u: u384, _gx1: u384,
 ) -> G1Point {
+    assert(u384_lt(_y1_hint, BLS12_381.p), 'm2c y1 not canonical');
     let num_x1 = CircuitElement::<CircuitInput<0>> {};
     let y1_hint = CircuitElement::<CircuitInput<1>> {};
     let parity_flag = CircuitElement::<CircuitInput<2>> {};
@@ -687,6 +693,8 @@ pub fn u8_16_to_u32_4(a: [u8; 16]) -> [u32; 4] {
 }
 
 pub fn decrypt_at_round(signature_at_round: G1Point, ciphertext: CipherText) -> [u8; 16] {
+    signature_at_round.assert_on_curve_excluding_infinity(1);
+    ciphertext.U.assert_on_curve_excluding_infinity(1);
     let (M) = miller_loop_bls12_381_tower(signature_at_round, ciphertext.U);
     let rgid = final_exp_bls12_381_tower(M);
 
@@ -901,6 +909,23 @@ mod tests {
         };
         let res = map_to_curve(u, hint);
         assert_eq!(res, expected);
+    }
+
+    #[test]
+    #[should_panic(expected: ('m2c y1 not canonical',))]
+    fn reject_map_to_curve_not_quad_res_noncanonical_y1() {
+        let u = u384 { limb0: 42, limb1: 0x0, limb2: 0x0, limb3: 0x0 };
+        let hint = MapToCurveHint {
+            gx1_is_square: false,
+            y1: u384 {
+                limb0: 0xba1b4c12266251052ebec410,
+                limb1: 0xfecb8d0bc1ef5420c4041a4f,
+                limb2: 0x8d2fe8e9a3c54ecbf9cd6e9d,
+                limb3: 0x2f310cdb1c4d2655fc1e5d97,
+            },
+            y_flag: false,
+        };
+        let _ = map_to_curve(u, hint);
     }
 
     #[test]
