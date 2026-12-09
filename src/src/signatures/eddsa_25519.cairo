@@ -9,7 +9,8 @@ use garaga::core::circuit::{
     AddInputResultTrait2, CircuitOutputsTrait, EvalCircuitTrait, u288IntoCircuitInputValue,
 };
 use garaga::definitions::{
-    G1Point, Zero, get_ED25519_modulus, get_a, get_curve_order_modulus, get_modulus, u288Serde,
+    G1Point, Zero, get_ED25519_modulus, get_a, get_curve_order_modulus, get_modulus, get_n,
+    u288Serde,
 };
 use garaga::ec_ops::{G1PointTrait, ec_safe_add, msm_fake_glv};
 use garaga::hashes::sha_512::_sha512;
@@ -84,6 +85,10 @@ pub struct EdDSASignatureWithHint {
 pub fn is_valid_eddsa_signature(signature: EdDSASignatureWithHint, Py_twisted: u256) -> bool {
     let EdDSASignatureWithHint { signature, mut msm_hint, sqrt_Rx_hint, sqrt_Px_hint } = signature;
     let EdDSASignature { Ry_twisted, s, msg } = signature;
+
+    if s >= get_n(4) {
+        return false;
+    }
 
     let R_opt: Option<G1Point> = decompress_edwards_pt_from_y_compressed_le_into_weirstrass_point(
         Ry_twisted, sqrt_Rx_hint,
@@ -185,7 +190,7 @@ pub fn is_valid_eddsa_signature(signature: EdDSASignatureWithHint, Py_twisted: u
 /// # Returns
 /// - `true` if P has small order (should be rejected)
 /// - `false` if P is in the large subgroup (acceptable)
-fn is_small_order_point(p: G1Point, curve_index: usize) -> bool {
+pub(crate) fn is_small_order_point(p: G1Point, curve_index: usize) -> bool {
     // Compute [8]P = [2^3]P by three doublings
 
     if p.y.is_zero() {
@@ -220,9 +225,12 @@ pub fn decompress_edwards_pt_from_y_compressed_le_into_weirstrass_point(
     let (bit_sign, y_high): (u128, u128) = DivRem::div_rem(
         y_twisted_compressed.high, POW_2_127_u128,
     );
-    let modulus = get_ED25519_modulus();
+    let y = u256 { low: y_twisted_compressed.low, high: y_high };
+    if y >= X22519_u256 || sqrt_hint >= X22519_u256 || (sqrt_hint == 0 && bit_sign != 0) {
+        return None;
+    }
 
-    // println!("sqrt_hint: 0x{:x}", sqrt_hint);
+    let modulus = get_ED25519_modulus();
     let sqrt_hint_384: u384 = sqrt_hint.into();
 
     let x_384: u384 = match sqrt_hint.low % 2 == bit_sign % 2 {
@@ -230,7 +238,6 @@ pub fn decompress_edwards_pt_from_y_compressed_le_into_weirstrass_point(
         false => neg_mod_p(sqrt_hint_384, modulus),
     };
 
-    let y = u256 { low: y_twisted_compressed.low, high: y_high };
     let y_u384: u384 = y.into();
 
     let y = CircuitElement::<CircuitInput<0>> {};
@@ -249,15 +256,20 @@ pub fn decompress_edwards_pt_from_y_compressed_le_into_weirstrass_point(
     let sqrt_x_sq = circuit_mul(sqrt_x, sqrt_x);
     let check = circuit_sub(sqrt_x_sq, x_sq);
 
-    let outputs = (check,)
-        .new_inputs()
-        .next_2(y_u384)
-        .next_2([1, 0, 0, 0])
-        .next_2([0x4141d8ab75eb4dca135978a3, 0x8cc740797779e89800700a4d, 0x52036cee2b6ffe73, 0x0])
-        .next_2(x_384)
-        .done_2()
-        .eval(modulus)
-        .unwrap();
+    let outputs =
+        match (check,)
+            .new_inputs()
+            .next_2(y_u384)
+            .next_2([1, 0, 0, 0])
+            .next_2(
+                [0x4141d8ab75eb4dca135978a3, 0x8cc740797779e89800700a4d, 0x52036cee2b6ffe73, 0x0],
+            )
+            .next_2(x_384)
+            .done_2()
+            .eval(modulus) {
+        Result::Ok(outputs) => outputs,
+        Result::Err(_) => { return None; },
+    };
 
     let sqrt_check = outputs.get_output(check);
 
@@ -265,15 +277,10 @@ pub fn decompress_edwards_pt_from_y_compressed_le_into_weirstrass_point(
         return None;
     }
 
-    if sqrt_hint >= X22519_u256 {
-        return None;
-    }
-
-    return Some(to_weierstrass(x_384, y_u384));
+    return to_weierstrass_checked(x_384, y_u384);
 }
 
-// Convert twisted Edwards Ed25519 point to equivalent Weierstrass point
-pub fn to_weierstrass(x_twisted: u384, y_twisted: u384) -> G1Point {
+fn to_weierstrass_checked(x_twisted: u384, y_twisted: u384) -> Option<G1Point> {
     let x_t = CircuitElement::<CircuitInput<0>> {};
     let y_t = CircuitElement::<CircuitInput<1>> {};
     let a = CircuitElement::<CircuitInput<2>> {};
@@ -297,23 +304,31 @@ pub fn to_weierstrass(x_twisted: u384, y_twisted: u384) -> G1Point {
     let den_y = circuit_sub(four_xt, circuit_mul(four_xt, y_t));
     let _y = circuit_mul(num_y, circuit_inverse(den_y));
 
-    let outputs = (_x, _y)
-        .new_inputs()
-        .next_2(x_twisted)
-        .next_2(y_twisted)
-        .next_2(A_TWISTED)
-        .next_2(D_TWISTED)
-        .next_2([4, 0, 0, 0])
-        .next_2([5, 0, 0, 0])
-        .next_2([12, 0, 0, 0])
-        .done_2()
-        .eval(modulus)
-        .unwrap();
+    let outputs =
+        match (_x, _y)
+            .new_inputs()
+            .next_2(x_twisted)
+            .next_2(y_twisted)
+            .next_2(A_TWISTED)
+            .next_2(D_TWISTED)
+            .next_2([4, 0, 0, 0])
+            .next_2([5, 0, 0, 0])
+            .next_2([12, 0, 0, 0])
+            .done_2()
+            .eval(modulus) {
+        Result::Ok(outputs) => outputs,
+        Result::Err(_) => { return None; },
+    };
 
     let x = outputs.get_output(_x);
     let y = outputs.get_output(_y);
 
-    G1Point { x: x, y: y }
+    Some(G1Point { x: x, y: y })
+}
+
+// Convert twisted Edwards Ed25519 point to equivalent Weierstrass point
+pub fn to_weierstrass(x_twisted: u384, y_twisted: u384) -> G1Point {
+    to_weierstrass_checked(x_twisted, y_twisted).expect('Invalid Edwards point')
 }
 
 

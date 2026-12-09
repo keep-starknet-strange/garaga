@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 from fastecdsa.curve import Curve as FastCurve
 from fastecdsa.point import Point as FastPoint
-
 from garaga.algebra import Fp2, ModuloCircuitElement, Polynomial, PyFelt, get_sparsity
 from garaga.curves import (
     CURVES,
@@ -245,6 +244,8 @@ class G1Point:
         assert len(points) == len(
             scalars
         ), f"Points and scalar length mismatch: {len(points)} points and {len(scalars)} scalars"
+        if len(points) == 0:
+            raise ValueError("MSM requires at least one point")
         muls = [P.scalar_mul(s) for P, s in zip(points, scalars)]
         scalar_mul = functools.reduce(lambda acc, p: acc.add(p), muls)
         return scalar_mul
@@ -428,79 +429,124 @@ class G2Point:
         return self.scalar_mul(CURVES[self.curve_id.value].n).is_infinity()
 
     def is_in_prime_order_subgroup(self) -> bool:
-        if CURVES[self.curve_id.value].h == 1:
-            # Cofactor is 1 : points on the curve <=> points in the prime order subgroup
-            return self.is_on_curve() or self.is_infinity()
+        if self.is_infinity():
+            return True
+        if not self.is_on_curve():
+            return False
+        if self.curve_id == CurveID.BN254:
+            # Scott 2021 (ePrint 2021/1130, Section 4.1) / gnark:
+            # [x + 1]Q + psi([x]Q) + psi^2([x]Q) == [2]psi^3([x]Q), where x = 0x44e992b44a6909f1.
+            field = get_base_field(self.curve_id.value)
+            x_q = self.scalar_mul(CURVES[self.curve_id.value].x)
+            nr1p2 = Fp2(
+                field(
+                    21575463638280843010398324269430826099269044274347216827212613867836435027261
+                ),
+                field(
+                    10307601595873709700152284273816112264069230130616436755625194854815875713954
+                ),
+            )
+            nr1p3 = Fp2(
+                field(
+                    2821565182194536844548159561693502659359617185244120367078079554186484126554
+                ),
+                field(
+                    3505843767911556378687030309984248845540243509899259641013678093033130930403
+                ),
+            )
+            nr2p2 = field(
+                21888242871839275220042445260109153167277707414472061641714758635765020556616
+            )
+            p1_x = Fp2(field(x_q.x[0]), -field(x_q.x[1])) * nr1p2
+            p1_y = Fp2(field(x_q.y[0]), -field(x_q.y[1])) * nr1p3
+            psi_xq = G2Point(
+                (p1_x.a0.value, p1_x.a1.value),
+                (p1_y.a0.value, p1_y.a1.value),
+                self.curve_id,
+            )
+            psi2_xq = G2Point(
+                ((field(x_q.x[0]) * nr2p2).value, (field(x_q.x[1]) * nr2p2).value),
+                ((-field(x_q.y[0])).value, (-field(x_q.y[1])).value),
+                self.curve_id,
+            )
+            psi3_xq = G2Point(
+                ((p1_x.a0 * nr2p2).value, (p1_x.a1 * nr2p2).value),
+                ((-p1_y.a0).value, (-p1_y.a1).value),
+                self.curve_id,
+            )
+            lhs = x_q.add(self).add(psi_xq).add(psi2_xq)
+            rhs = psi3_xq.add(psi3_xq)
+            return lhs == rhs
+        elif self.curve_id == CurveID.BLS12_381:
+            # https://github.com/Consensys/gnark/blob/9ed0eab21e8935cb180d1f75713cd2c29c91a3c9/std/algebra/emulated/sw_bls12381/g2.go
+            field = get_base_field(self.curve_id.value)
+            seed_Q = self.scalar_mul(
+                -CURVES[self.curve_id.value].x
+            )  # Note the negative sign.
+            u1 = 0x1A0111EA397FE699EC02408663D4DE85AA0D857D89759AD4897D29650FB85F9B409427EB4F49FFFD8BFD00000000AAAD
+            v = Fp2(
+                field(
+                    0x135203E60180A68EE2E9C448D77A2CD91C3DEDD930B1CF60EF396489F61EB45E304466CF3E67FA0AF1EE7B04121BDEA2
+                ),
+                field(
+                    0x6AF0E0437FF400B6831E36D6BD17FFE48395DABC2D3435E77F76E17009241C5EE67992F72EC05F4C81084FBEDE3CC09
+                ),
+            )
+
+            psi_Qx = (
+                (field(self.x[1]) * u1).value,
+                (field(self.x[0]) * u1).value,
+            )  # Note the reversal of x and y
+
+            psi_Qy = Fp2(field(self.y[0]), -field(self.y[1])) * v
+
+            psi_Qy = (psi_Qy.a0.value, psi_Qy.a1.value)
+
+            psi_Q = G2Point(psi_Qx, psi_Qy, self.curve_id)
+
+            # [r]Q == 0 <==>  ψ(Q) == [x₀]Q <=> ψ(Q) + [-x₀]Q = 0
+
+            return psi_Q.add(seed_Q).is_infinity()
         else:
-            if self.curve_id == CurveID.BLS12_381:
-                # https://github.com/Consensys/gnark/blob/9ed0eab21e8935cb180d1f75713cd2c29c91a3c9/std/algebra/emulated/sw_bls12381/g2.go
-                field = get_base_field(self.curve_id.value)
-                seed_Q = self.scalar_mul(
-                    -CURVES[self.curve_id.value].x
-                )  # Note the negative sign.
-                u1 = 0x1A0111EA397FE699EC02408663D4DE85AA0D857D89759AD4897D29650FB85F9B409427EB4F49FFFD8BFD00000000AAAD
-                v = Fp2(
-                    field(
-                        0x135203E60180A68EE2E9C448D77A2CD91C3DEDD930B1CF60EF396489F61EB45E304466CF3E67FA0AF1EE7B04121BDEA2
-                    ),
-                    field(
-                        0x6AF0E0437FF400B6831E36D6BD17FFE48395DABC2D3435E77F76E17009241C5EE67992F72EC05F4C81084FBEDE3CC09
-                    ),
-                )
-
-                psi_Qx = (
-                    (field(self.x[1]) * u1).value,
-                    (field(self.x[0]) * u1).value,
-                )  # Note the reversal of x and y
-
-                psi_Qy = Fp2(field(self.y[0]), -field(self.y[1])) * v
-
-                psi_Qy = (psi_Qy.a0.value, psi_Qy.a1.value)
-
-                psi_Q = G2Point(psi_Qx, psi_Qy, self.curve_id)
-
-                # [r]Q == 0 <==>  ψ(Q) == [x₀]Q <=> ψ(Q) + [-x₀]Q = 0
-
-                return psi_Q.add(seed_Q).is_infinity()
-            else:
-                return self.is_in_prime_order_subgroup_generic()
+            return self.is_in_prime_order_subgroup_generic()
 
     @staticmethod
     def gen_random_point_not_in_subgroup(
         curve_id: CurveID, force_gen: bool = False
     ) -> "G2Point":
         """
-        Generates a random point not in the prime order subgroup.
-
-        Args:
-            curve_id (CurveID): The identifier of the elliptic curve.
-            force_gen (bool): Force generation even if the cofactor is 1.
-
-        Returns:
-            G2Point: A random point not in the prime order subgroup.
-
-        Raises:
-            ValueError: If the cofactor is 1 and force_gen is False.
+        Generates a random G2 point on the twist curve not in the prime-order subgroup.
         """
         curve_idx = curve_id.value
-        if CURVES[curve_idx].h == 1:
-            if force_gen:
-                return G2Point.gen_random_point(curve_id)
-            else:
-                raise ValueError(
-                    "Cofactor is 1, cannot generate a point not in the subgroup"
-                )
-        else:
-            field = get_base_field(curve_idx)
-            while True:
-                x = field.random()
-                y2 = x**3 + CURVES[curve_idx].a * x + CURVES[curve_idx].b
-                try:
-                    tentative_point = G1Point(x.value, y2.sqrt().value, curve_id)
-                except ValueError:
-                    continue
-                if not tentative_point.is_in_prime_order_subgroup_generic():
-                    return tentative_point
+        curve = CURVES[curve_idx]
+        assert isinstance(curve, PairingCurve)
+        field = get_base_field(curve_idx)
+        p = curve.p
+        assert p % 4 == 3, "Fp2 sqrt helper requires p == 3 mod 4"
+        inv2 = field(pow(2, p - 2, p))
+        b_twist = Fp2(field(curve.b20), field(curve.b21))
+        while True:
+            x = Fp2(field.random(), field.random())
+            rhs = x * x * x + Fp2(field(curve.a), field.zero()) * x + b_twist
+            alpha = rhs.a0 * rhs.a0 + rhs.a1 * rhs.a1
+            if pow(alpha.value, (p - 1) // 2, p) != 1:
+                continue
+            gamma = field(pow(alpha.value, (p + 1) // 4, p))
+            delta = (rhs.a0 + gamma) * inv2
+            if pow(delta.value, (p - 1) // 2, p) != 1:
+                delta = (rhs.a0 - gamma) * inv2
+            y0 = field(pow(delta.value, (p + 1) // 4, p))
+            if y0.value == 0:
+                continue
+            y1 = rhs.a1 * field(pow((2 * y0.value) % p, p - 2, p))
+            y = Fp2(y0, y1)
+            if y * y != rhs:
+                continue
+            tentative_point = G2Point(
+                (x.a0.value, x.a1.value), (y.a0.value, y.a1.value), curve_id
+            )
+            if not tentative_point.is_in_prime_order_subgroup_generic():
+                return tentative_point
 
     @staticmethod
     def get_nG(curve_id: CurveID, n: int) -> "G2Point":

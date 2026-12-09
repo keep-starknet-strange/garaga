@@ -77,14 +77,25 @@ pub impl Groth16RawProofImpl of Groth16ProofRawTrait {
 }
 
 #[inline]
-fn _groth16_get_vk_x(
+pub(crate) fn _groth16_get_vk_x(
     proof: Groth16Proof, ic: Span<G1Point>, public_inputs_msm_hint: Span<felt252>, curve_id: u32,
 ) -> G1Point {
-    let vk_x_x: G1Point = msm_g1(
-        ic.slice(1, ic.len() - 1), proof.public_inputs, curve_id, public_inputs_msm_hint,
-    );
-    let vk_x = ec_safe_add(vk_x_x, *ic.at(0), curve_id);
-    return vk_x;
+    match ic.len() {
+        0 => panic!("Malformed VK"),
+        1 => {
+            assert(
+                proof.public_inputs.is_empty() && public_inputs_msm_hint.is_empty(),
+                'Invalid public inputs',
+            );
+            *ic.at(0)
+        },
+        _ => {
+            let vk_x_x: G1Point = msm_g1(
+                ic.slice(1, ic.len() - 1), proof.public_inputs, curve_id, public_inputs_msm_hint,
+            );
+            ec_safe_add(vk_x_x, *ic.at(0), curve_id)
+        },
+    }
 }
 
 
