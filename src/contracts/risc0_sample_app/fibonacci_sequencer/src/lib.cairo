@@ -11,7 +11,9 @@ pub mod FibonacciSequencer {
     use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
 
     pub const RISC_ZERO_VERIFIER_CLASS_HASH: felt252 =
-        0xf6ae28fa148b4c07d13e4086fec258f06914f98d044cffa63cb918ec966647;
+        0x3047f1204b3e538b8713ca63d545c556fc8a31c4dd03e0bf1b86a1d088b5485;
+    pub const EXPECTED_IMAGE_ID: u256 =
+        0x5d0900c879ca327861c36c02bc62f5ee42a3038c30db8019a3fe9d72d37f60bc;
 
     #[storage]
     struct Storage {
@@ -32,15 +34,17 @@ pub mod FibonacciSequencer {
             let dispatcher = IRisc0Groth16VerifierBN254LibraryDispatcher { class_hash };
 
             // calls the RiscZero verifier passing along the proof artifact and
-            // checks whether the proof is valid or not, aborting the transaction if not
-            let optional_journal = dispatcher.verify_r0_groth16_proof_bn254(full_proof_with_hints);
-            assert(optional_journal != Option::None, 'Invalid proof');
+            // checks both proof validity and the authenticated guest image_id
+            let (image_id, mut journal) = dispatcher
+                .verify_r0_groth16_proof_bn254(full_proof_with_hints)
+                .expect('Invalid proof');
+            assert(image_id == EXPECTED_IMAGE_ID, 'Invalid image ID');
 
             // parses the public inputs and output from the journal
-            let mut journal = optional_journal.unwrap();
             let l = pop_front_u32_le(ref journal);
             let u = pop_front_u32_le(ref journal);
             let fib_n = pop_front_u32_le(ref journal);
+            assert(journal.is_empty(), 'Invalid journal length');
 
             // performs the necessary state update check, updates the state,
             // and emits an event with the new fibnoacci number submitted
@@ -88,6 +92,6 @@ pub mod FibonacciSequencer {
     trait IRisc0Groth16VerifierBN254<TContractState> {
         fn verify_r0_groth16_proof_bn254(
             self: @TContractState, full_proof_with_hints: Span<felt252>,
-        ) -> Option<Span<u8>>;
+        ) -> Result<(u256, Span<u8>), felt252>;
     }
 }

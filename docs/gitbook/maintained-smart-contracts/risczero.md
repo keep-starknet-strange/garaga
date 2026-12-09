@@ -236,43 +236,37 @@ Garaga already provides a smart contract to verify RiscZero proofs. To make use 
 ```rust
 #[starknet::interface]
 trait IRisc0Groth16VerifierBN254<TContractState> {
-    fn verify_groth16_proof_bn254(
+    fn verify_r0_groth16_proof_bn254(
         self: @TContractState, full_proof_with_hints: Span<felt252>,
-    ) -> Option<Span<u8>>;
+    ) -> Result<(u256, Span<u8>), felt252>;
 }
 ```
 
-The `verify_groth16_proof_bn254` function takes the call data that encodes the proof with hints as a list of integers of type `felt252` and returns the journal (as a list of bytes) on proof verification success, or nothing if the verification fails.
+The `verify_r0_groth16_proof_bn254` function takes the calldata encoding the proof with hints and returns `Result::Ok((image_id, journal))` when verification succeeds, or `Result::Err(error)` when verification fails. Callers must assert that `image_id` matches the expected guest program image ID so receipts from other RISC Zero programs cannot be accepted.
 
-Here is how to verify the RiscZero proof and update the smart contract state for our Fibonacci sequencer example:
+Here is how to verify the RiscZero proof, authenticate the guest `image_id`, and update the smart contract state for our Fibonacci sequencer example:
 
 ```rust
+pub const EXPECTED_IMAGE_ID: u256 =
+    0x5d0900c879ca327861c36c02bc62f5ee42a3038c30db8019a3fe9d72d37f60bc;
+
 fn verify_and_submit_fibonacci_number(ref self: ContractState, full_proof_with_hints: Span<felt252>) {
     // Use the class hash of the declared verifier build.
     let class_hash: ClassHash = RISC_ZERO_VERIFIER_CLASS_HASH.try_into().unwrap();
 
-    // instantiate a library dispatcher to perform the library call
-    // to the RiscZero verifier class, given that verifying a proof is
-    // a read-only operation
     let dispatcher = IRisc0Groth16VerifierBN254LibraryDispatcher { class_hash };
 
-    // calls the RiscZero verifier passing along the proof artifact and
-    // checks whether the proof is valid or not, aborting the transaction if not
-    let optional_journal = dispatcher.verify_groth16_proof_bn254(full_proof_with_hints);
-    assert(optional_journal != Option::None, 'Invalid proof');
+    let (image_id, mut journal) = dispatcher
+        .verify_r0_groth16_proof_bn254(full_proof_with_hints)
+        .expect('Invalid proof');
+    assert(image_id == EXPECTED_IMAGE_ID, 'Invalid image ID');
 
     // parses the public inputs and output from the journal
-    let mut journal = optional_journal.unwrap();
     let l = pop_front_u32_le(ref journal);
     let u = pop_front_u32_le(ref journal);
     let fib_n = pop_front_u32_le(ref journal);
+    assert(journal.is_empty(), 'Invalid journal length');
 
-    // performs the necessary state update check, updates the state,
-    // and emits an event with the new fibnoacci number submitted
-    // the smart contract invariant guarantees that every fiboacci number
-    // accepted comes later in the fibonacci sequence without revealing
-    // its index, which is trivial for monotonic sequences like fibnacci,
-    // but would also work as expected also for non-monotonic ones
     let b = self.lower_bound.read();
     assert(l >= b, 'Invalid lower bound');
     self.lower_bound.write(u);
@@ -281,8 +275,8 @@ fn verify_and_submit_fibonacci_number(ref self: ContractState, full_proof_with_h
 }
 ```
 
-The sample uses the Garaga 2.0.0 RISC Zero verifier, which is already declared on Sepolia and Mainnet.
-Run `make update-risc0-class-hash` to update the sample after a compiler change.
+The sample pins `RISC_ZERO_VERIFIER_CLASS_HASH` to the upgraded `Risc0Groth16VerifierBN254` build returning `Result<(u256, Span<u8>), felt252>` (which must be declared on Sepolia and Mainnet before deploying or tagging a release; the legacy Garaga 2.0.0 class hash only returned `Result<Span<u8>, felt252>`).
+Run `make update-risc0-class-hash` to update the sample after a compiler or verifier change.
 The current class hash is in the [sequencer source](https://github.com/keep-starknet-strange/garaga/blob/main/src/contracts/risc0_sample_app/fibonacci_sequencer/src/lib.cairo).
 
 The contract state which stores the current lower bound which gets updated whenever a new Fibonacci number is submitted
