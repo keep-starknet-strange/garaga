@@ -11,9 +11,9 @@
     "test-generate": "npm run build && npm run test-generate --workspaces"
   },
   "devDependencies": {
-    "puppeteer": "^26.0.0",
+    "puppeteer": "^26.1.0",
     "webpack": "^5.113.0",
-    "webpack-cli": "^7.2.3"
+    "webpack-cli": "^7.3.3"
   },
   "dependencies": {
     "garaga": "file:garaga.tgz"
