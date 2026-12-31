@@ -36,7 +36,7 @@ def setup_project(tmp_path):
     (tmp_path / "pyproject.toml").write_text(
         '[build-system]\nrequires = []\nbuild-backend = "must_not_build"\n'
         '[project]\nname = "setup_fixture"\nversion = "1.0.0"\n'
-        'requires-python = ">=3.11,<3.15"\n'
+        'requires-python = ">=3.12,<3.16"\n'
         '[project.optional-dependencies]\ndev = ["locked-dev"]\n'
         f'[tool.uv.sources]\nlocked-dev = {{ path = "{dependency.name}" }}\n'
     )
@@ -159,3 +159,12 @@ def test_setup_restores_custom_hook_before_installing_prek(setup_project):
     assert hook.read_text() == "#!/bin/sh\nexit 0\n"
     assert not legacy.exists()
     assert (project / "commands.log").read_text().splitlines()[0] == "prek install"
+
+
+def test_setup_rejects_python_3_11():
+    env = dict(os.environ, PYTHON_VERSION="3.11")
+    result = subprocess.run(
+        ["bash", str(SETUP)], env=env, capture_output=True, text=True
+    )
+    assert result.returncode != 0
+    assert "Choose 3.12 through 3.15" in result.stderr

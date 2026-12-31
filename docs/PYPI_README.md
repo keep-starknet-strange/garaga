@@ -8,7 +8,7 @@ State-of-the-art Elliptic Curve operations and SNARKS verification for Cairo & S
 pip install garaga
 ```
 
-**Requirements:** Python 3.11 through 3.14
+**Requirements:** Python 3.12 through 3.15
 
 Garaga uses fastecdsa 4 with a Rust backend. GMP is not required.
 
