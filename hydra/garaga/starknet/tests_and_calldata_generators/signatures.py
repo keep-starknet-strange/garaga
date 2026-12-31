@@ -609,17 +609,29 @@ class EdDSA25519Signature:
 
     def is_valid(self) -> bool:
         s = self.s
-
-        R, A, h = self.deserialize_R_A_h()
-        G_neg = G1Point.get_nG(self.curve_id, -1)
-
-        msm_result = G1Point.msm(points=[G_neg, A], scalars=[s, h])
-
-        should_be_inf = msm_result.add(R)
-
-        if R.is_infinity() or A.is_infinity():
+        if not (0 <= s < self.curve.n):
+            return False
+        if (self.Ry_twisted % (2**255)) >= self.curve.p or (
+            self.Py_twisted % (2**255)
+        ) >= self.curve.p:
             return False
 
+        try:
+            R, A, h = self.deserialize_R_A_h()
+        except Exception:
+            return False
+
+        if (
+            R.is_infinity()
+            or A.is_infinity()
+            or R.scalar_mul(8).is_infinity()
+            or A.scalar_mul(8).is_infinity()
+        ):
+            return False
+
+        G_neg = G1Point.get_nG(self.curve_id, -1)
+        msm_result = G1Point.msm(points=[G_neg, A], scalars=[s, h])
+        should_be_inf = msm_result.add(R)
         return should_be_inf.is_infinity()
 
     def serialize_with_hints(

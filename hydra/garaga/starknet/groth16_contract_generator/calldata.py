@@ -18,7 +18,11 @@ def groth16_calldata_from_vk_and_proof(
         vk.curve_id == proof.curve_id
     ), f"Curve ID mismatch: {vk.curve_id} != {proof.curve_id}"
 
-    vk_x = vk.ic[0].add(G1Point.msm(vk.ic[1:], proof.public_inputs))
+    vk_x = (
+        vk.ic[0].add(G1Point.msm(vk.ic[1:], proof.public_inputs))
+        if proof.public_inputs
+        else vk.ic[0]
+    )
 
     calldata = []
 
