@@ -20,7 +20,7 @@ jobs:
         uses: fkirc/skip-duplicate-actions@v5
         with:
           concurrent_skipping: 'never'
-          paths: '["src/**", "Scarb.toml", ".tool-versions", "tools/make/test_contracts.sh", ".github/workflows/cairo.yml"]'
+          paths: '["src/**", "Scarb.toml", ".tool-versions", "tools/make/test_contracts.sh", "tools/make/bytecode_check.sh", ".github/workflows/cairo.yml"]'
 
 
   test-cairo:
@@ -69,6 +69,9 @@ jobs:
       - name: Test RISC Zero proof and sequencer class hash locally
         working-directory: src/contracts/risc0_sample_app/fibonacci_sequencer
         run: snforge test
+
+      - name: Build all Starknet contracts and verify Sierra 1.10 libfuncs
+        run: ./tools/make/bytecode_check.sh
 
       - name: Set up Python 3.11
         if: startsWith(github.ref, 'refs/tags/')

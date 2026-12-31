@@ -24,8 +24,8 @@ Circuit construction and optimization utilities:
 - `CircuitData`, `CircuitDefinition`: Circuit representation types
 - `u384`, `u96`: Extended precision integer types for cryptographic operations
 - `AddInputResult`: Circuit input accumulation
-- `IntoU96Guarantee`: Legacy multi-limb range verification
-- `get_circuit_output`, `eval_circuit`, `circuit_failure_guarantee_verify`: Checked circuit evaluation primitives
+- `U96LimbsLtGuarantee`, `CircuitFailureGuarantee`: Multi-limb range and failed-inversion guarantees verified via `u96_limbs_less_than_guarantee_verify_v2`
+- `get_circuit_output`, `eval_circuit`, `circuit_failure_guarantee_verify`, `u96_limbs_less_than_guarantee_verify_v2`: Checked circuit evaluation primitives
 - `conversions`: Specialized arithmetic helpers for multi-precision operations
 
 ### `integer`
@@ -40,7 +40,7 @@ Utility functions:
 
 Garaga's circuit API relies on the corelib destructors to verify output ranges and failed inversions.
 Since Sierra 1.10.0 (Cairo 2.22.0) these use `u96_limbs_less_than_guarantee_verify_v2`.
-The legacy `IntoU96Guarantee` path is deprecated and is rejected in Starknet contracts.
+The deprecated `IntoU96Guarantee` re-export was removed in `0.1.5` so Starknet contracts cannot emit deprecated Sierra <1.10 multi-step guarantee libfuncs.
 
 ## Usage Examples
 
