@@ -27,7 +27,7 @@ repos:
         language: unsupported
         types_or: [python, pyi]
         require_serial: true
-        args: ["--target-version", "py311"]
+        args: ["--target-version", "py312"]
         files: \.py$
     -   id: scarb-fmt
         name: scarb fmt

@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-PYTHON_VERSION_TARGET="${PYTHON_VERSION:-3.14}"
+PYTHON_VERSION_TARGET="${PYTHON_VERSION:-3.15}"
 case "$PYTHON_VERSION_TARGET" in
-    3.11|3.12|3.13|3.14) ;;
+    3.12|3.13|3.14|3.15) ;;
     *)
-        echo "Unsupported Python version: $PYTHON_VERSION_TARGET. Choose 3.11 through 3.14." >&2
+        echo "Unsupported Python version: $PYTHON_VERSION_TARGET. Choose 3.12 through 3.15." >&2
         exit 1
         ;;
 esac
@@ -80,10 +80,10 @@ ensure_uv() {
     export PATH="$HOME/.local/bin:$PATH"
 }
 
-# Find or install a suitable Python version (3.11-3.14)
+# Find or install a suitable Python version (3.12-3.15)
 find_python() {
     # Try to find it on PATH first
-    for version in $PYTHON_VERSION_TARGET 3.14 3.13 3.12 3.11; do
+    for version in $PYTHON_VERSION_TARGET 3.15 3.14 3.13 3.12; do
         if command -v "python${version}" >/dev/null 2>&1; then
             echo "python${version}"
             return 0
@@ -95,7 +95,7 @@ find_python() {
         local py_version
         py_version=$(python3 -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
         case "$py_version" in
-            3.11|3.12|3.13|3.14)
+            3.12|3.13|3.14|3.15)
                 echo "python3"
                 return 0
                 ;;
@@ -122,7 +122,7 @@ venv_is_valid() {
     local py_version
     py_version=$(venv/bin/python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null) || return 1
     case "$py_version" in
-        3.11|3.12|3.13|3.14) return 0 ;;
+        3.12|3.13|3.14|3.15) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -158,7 +158,7 @@ else
     PYTHON_CMD=$(find_python || true)
     if [ -z "$PYTHON_CMD" ]; then
         echo "No suitable Python version found and uv install failed."
-        echo "Please install Python 3.11 through 3.14 manually."
+        echo "Please install Python 3.12 through 3.15 manually."
         exit 1
     fi
 
