@@ -39,6 +39,8 @@ jobs:
         with:
           components: rustfmt
       - name: Install RISC Zero Rust toolchain
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cargo install rzup --version 0.5.2 --locked
           rzup install rust 1.97.0

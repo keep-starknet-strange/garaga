@@ -15,7 +15,7 @@ from garaga.starknet.groth16_contract_generator.parsing_utils import (
     Groth16VerifyingKey,
 )
 
-ECIP_OPS_CLASS_HASH = 0x3E3997A602DE5185883810827FD2D8814838526DA63EF16A7CE24FE59210AE8
+ECIP_OPS_CLASS_HASH = 0x1FB1BE060EF8E209F0D5970AB163D6A3960A31F39316F0BA9EEDC9172DA08C1
 
 
 def precompute_lines_from_vk(vk: Groth16VerifyingKey) -> StructArray:

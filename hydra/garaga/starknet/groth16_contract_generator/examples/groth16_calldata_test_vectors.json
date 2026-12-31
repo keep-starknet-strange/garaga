@@ -12,8 +12,8 @@
     "proof": "proof_bls.json",
     "vk": "vk_bls.json",
     "public_inputs": null,
-    "length": 2224,
-    "sha256": "8a0030280bd095f6d5d3f1d491e0d477824c1b25d91d99318baf6bedec3fbf84"
+    "length": 2240,
+    "sha256": "62d301adbb933d3783a263410dbcef158dc8ea3821fee0d892c71f60b8ab54ee"
   },
   {
     "name": "gnark",
@@ -37,7 +37,7 @@
     "vk": "vk_risc0.json",
     "public_inputs": null,
     "length": 1976,
-    "sha256": "dd7e3c327aae708b08502879a3c7ce44e08774940b2273c84595e72c0af80492"
+    "sha256": "c5842e6afee0de7e837d0a392aa629537e26df0ae7da3e244abe186b9215d6fe"
   },
   {
     "name": "sp1",
@@ -45,6 +45,6 @@
     "vk": "vk_sp1.json",
     "public_inputs": null,
     "length": 1998,
-    "sha256": "0308d917e7d8fc2541f1e064447436464f42146e1345ad35c2b7cf1ca1eed3b3"
+    "sha256": "45dbbab967e82e262b75695c9b99b5b0f7555451bc9d981b548607b167ac92f0"
   }
 ]
