@@ -70,6 +70,11 @@ jobs:
         working-directory: src/contracts/risc0_sample_app/fibonacci_sequencer
         run: snforge test
 
+      - name: Test Drand Quicknet verifier and decrypt contracts locally
+        run: |
+          (cd src/contracts/drand_quicknet && snforge test)
+          (cd src/contracts/drand_decrypt_quicknet && snforge test)
+
       - name: Build all Starknet contracts and verify Sierra 1.10 libfuncs
         run: ./tools/make/bytecode_check.sh
 

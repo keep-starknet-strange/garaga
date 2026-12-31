@@ -25,6 +25,7 @@ use garaga::definitions::G1Point;
 mod DrandQuicknet {
     use garaga::apps::drand::{DRAND_QUICKNET_PUBLIC_KEY, HashToCurveHint, round_to_curve_bls12_381};
     use garaga::definitions::{G1G2Pair, G1Point, G1PointStorePacking, G1PointZero};
+    use garaga::ec_ops::G1PointTrait;
     use garaga::pairing_check::{MPCheckHintBLS12_381, multi_pairing_check_bls12_381_2P_2F};
     use garaga::utils::calldata::deserialize_mpcheck_hint_bls12_381;
     use garaga::utils::hashing::hash_G1Point;
@@ -65,9 +66,18 @@ mod DrandQuicknet {
         ) -> Result<u64, felt252> {
             let hint = Serde::<DrandHint>::deserialize(ref full_proof_with_hints)
                 .ok_or('Bad calldata: DrandHint')?;
+            if !full_proof_with_hints.is_empty() {
+                return Result::Err('Trailing calldata');
+            }
 
             let round_number = hint.round_number;
-            let message = round_to_curve_bls12_381(hint.round_number, hint.hash_to_curve_hint);
+            if round_number == 0 {
+                return Result::Err('Invalid round number');
+            }
+
+            hint.signature.assert_in_subgroup_excluding_infinity(1);
+
+            let message = round_to_curve_bls12_381(round_number, hint.hash_to_curve_hint);
 
             multi_pairing_check_bls12_381_2P_2F(
                 pair0: G1G2Pair { p: hint.signature, q: G2_GEN },
@@ -77,7 +87,12 @@ mod DrandQuicknet {
             )
                 .map_err(|_e| 'BLS signature invalid')?;
 
-            self.signatures.entry(round_number).write(hint.signature);
+            let existing = self.signatures.entry(round_number).read();
+            if existing.is_zero() {
+                self.signatures.entry(round_number).write(hint.signature);
+            } else if existing != hint.signature {
+                return Result::Err('Round signature mismatch');
+            }
             Result::Ok(round_number)
         }
 
