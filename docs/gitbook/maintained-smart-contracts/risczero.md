@@ -252,7 +252,7 @@ Here is how to verify the RiscZero proof, authenticate the guest `image_id`, and
 
 ```rust
 pub const EXPECTED_IMAGE_ID: u256 =
-    0x3f439d464692ddd80e4a2ceea1896781bd005e67a2c94e1373589fee462613bc;
+    0x8d0fe847e942ffc4f7811402f6f17eda5f0f2a94761d63b7caa08c611b5e4f33;
 
 fn verify_and_submit_fibonacci_number(ref self: ContractState, full_proof_with_hints: Span<felt252>) {
     // Use the class hash of the declared verifier build.
