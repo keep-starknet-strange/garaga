@@ -90,3 +90,39 @@ fn test_verify_r0_groth16_proof_bn254() {
 // assert(public_inputs.len() > 0, 'No public inputs');
 // Additional assertions on the public input values can be added here
 }
+
+fn altered_proof(index: usize, value: felt252) -> Array<felt252> {
+    let file = FileTrait::new("tests/proof_calldata.txt");
+    let original = read_txt(@file);
+    let mut changed = array![];
+    for i in 0..original.len() {
+        changed.append(if i == index {
+            value
+        } else {
+            *original.at(i)
+        });
+    }
+    changed
+}
+
+#[test]
+fn test_returns_authenticated_image_id_and_journal() {
+    declare_contract("UniversalECIP");
+    let class_hash = declare_contract("Risc0Groth16VerifierBN254");
+    let dispatcher = IRisc0Groth16VerifierBN254LibraryDispatcher { class_hash };
+    let file = FileTrait::new("tests/proof_calldata.txt");
+    let calldata = read_txt(@file).span();
+    let (image_id, journal) = dispatcher.verify_r0_groth16_proof_bn254(calldata).unwrap();
+    assert_eq!(image_id, 0xc92414d80cdeb43ba0f4ff4882447c21f18b547d41ffa506a84da164e8e31f7d);
+    assert_eq!(journal.len(), 21);
+}
+
+#[test]
+#[should_panic]
+fn test_image_id_is_bound_to_the_proof() {
+    declare_contract("UniversalECIP");
+    let class_hash = declare_contract("Risc0Groth16VerifierBN254");
+    let dispatcher = IRisc0Groth16VerifierBN254LibraryDispatcher { class_hash };
+    let changed = altered_proof(33, 1);
+    dispatcher.verify_r0_groth16_proof_bn254(changed.span()).unwrap();
+}

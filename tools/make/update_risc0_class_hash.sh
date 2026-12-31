@@ -19,9 +19,18 @@ fi
 CAIRO_CLASS_HASH=$(echo "$CLASS_HASH" | sed 's/^0x0*/0x/')
 echo "Class hash: $CAIRO_CLASS_HASH"
 
-# Portable sed -i (macOS requires '' suffix, Linux does not)
-sed -i.bak "s|^\([[:space:]]*\)0x[0-9a-fA-F]\{1,64\};|\1$CAIRO_CLASS_HASH;|" "$FIBONACCI_SEQUENCER_FILE"
-rm -f "${FIBONACCI_SEQUENCER_FILE}.bak"
+python3 -c "
+import pathlib, re
+p = pathlib.Path('$FIBONACCI_SEQUENCER_FILE')
+src = p.read_text()
+new_src, n = re.subn(
+    r'(pub const RISC_ZERO_VERIFIER_CLASS_HASH:\s*felt252\s*=\s*)0x[0-9a-fA-F]+;',
+    r'\g<1>$CAIRO_CLASS_HASH;',
+    src,
+)
+assert n == 1, f'Expected 1 RISC_ZERO_VERIFIER_CLASS_HASH match, got {n}'
+p.write_text(new_src)
+"
 
 scarb fmt "$FIBONACCI_SEQUENCER_FILE"
 echo "Updated RISC_ZERO_VERIFIER_CLASS_HASH in fibonacci_sequencer."
