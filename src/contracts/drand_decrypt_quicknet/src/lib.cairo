@@ -1,2 +1,2 @@
-mod drand_decrypt;
-mod drand_decrypt_constants;
+pub mod drand_decrypt;
+pub mod drand_decrypt_constants;

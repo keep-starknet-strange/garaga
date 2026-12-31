@@ -1,7 +1,7 @@
 use garaga::definitions::G1Point;
 
 #[starknet::interface]
-trait IDrandDecryptQuicknet<TContractState> {
+pub trait IDrandDecryptQuicknet<TContractState> {
     /// Verify a drand round BLS signature via library_call to the verifier class,
     /// which stores the signature in this contract's storage.
     fn verify_round(
@@ -80,8 +80,21 @@ mod DrandDecryptQuicknet {
             let signature = self.signatures.entry(hint.round_number).read();
 
             let signature = if signature.is_zero() {
+                let Option::Some(proof_round_felt) = full_proof_with_hints.get(0) else {
+                    return Result::Err('Bad calldata: DrandHint');
+                };
+                let Option::Some(proof_round): Option<u64> = (*proof_round_felt.unbox())
+                    .try_into() else {
+                    return Result::Err('Bad calldata: DrandHint');
+                };
+                if proof_round != hint.round_number {
+                    return Result::Err('Round mismatch');
+                }
                 let mut v = verifier();
-                v.verify_round(full_proof_with_hints)?;
+                let verified_round = v.verify_round(full_proof_with_hints)?;
+                if verified_round != hint.round_number {
+                    return Result::Err('Round mismatch');
+                }
                 let sig = self.signatures.entry(hint.round_number).read();
                 if sig.is_zero() {
                     return Result::Err('Verification did not store sig');
