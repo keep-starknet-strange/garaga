@@ -13,7 +13,7 @@ pub mod FibonacciSequencer {
     pub const RISC_ZERO_VERIFIER_CLASS_HASH: felt252 =
         0x5fa76cee63eec3f55331b8fc9f43347befe7f0f09b03f45a9ccdb5edccfc55a;
     pub const EXPECTED_IMAGE_ID: u256 =
-        0x3f439d464692ddd80e4a2ceea1896781bd005e67a2c94e1373589fee462613bc;
+        0x8d0fe847e942ffc4f7811402f6f17eda5f0f2a94761d63b7caa08c611b5e4f33;
 
     #[storage]
     struct Storage {

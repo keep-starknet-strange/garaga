@@ -31,6 +31,9 @@ updates:
       # PyO3 0.30 implements Python conversions for num-bigint 0.4 types.
       - dependency-name: num-bigint
         versions: [">=0.5"]
+      # ark-relations 0.5.1 pairs with ark-ff 0.5.0 and ark-std 0.5.0.
+      - dependency-name: ark-std
+        versions: [">=0.6"]
     groups:
       rust-patch-and-minor:
         patterns: ["*"]
@@ -47,6 +50,9 @@ updates:
       # These build tools need the legacy compiler API, absent from TS 7.
       - dependency-name: typescript
         versions: [">=7"]
+      # rollup-plugin-dts 6.x peer-depends on rollup ^3 || ^4.
+      - dependency-name: rollup
+        versions: [">=5"]
     groups:
       javascript-patch-and-minor:
         patterns: ["*"]
