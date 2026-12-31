@@ -646,7 +646,7 @@ class ModuloCircuit:
             return self.mul(a, self.inv(b))
 
     def fp_sqrt(self, element: ModuloCircuitElement) -> ModuloCircuitElement:
-        """
+        r"""
         Computes "a" square root of a field element.
         /!\ Warning : This circuit is non deterministic /!\
         /!\ Two square roots exist for any non-zero element, and no constraint is enforced to select any of them /!\

@@ -78,11 +78,11 @@ jobs:
       - name: Build all Starknet contracts and verify Sierra 1.10 libfuncs
         run: ./tools/make/bytecode_check.sh
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.12
         if: startsWith(github.ref, 'refs/tags/')
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11.x"
+          python-version: "3.12.x"
       - name: Install dependencies
         if: startsWith(github.ref, 'refs/tags/')
         run: make setup

@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "garaga"
 version = "2.0.0"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.16"
 dependencies = [
   "fastecdsa>=4.0.0,<5",
   "sympy",
@@ -42,10 +42,10 @@ classifiers = [
   "Intended Audience :: Science/Research",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Security :: Cryptography",
   "Topic :: Scientific/Engineering :: Mathematics",
   "Topic :: Software Development :: Libraries :: Python Modules",
@@ -99,7 +99,7 @@ asyncio_default_fixture_loop_scope = "function" # Explicitly set the loop scope
 
 [tool.black]
 line-length = 88
-target-version = ['py311', 'py312', 'py313', 'py314']
+target-version = ['py312', 'py313', 'py314', 'py315']
 include = '\.pyi?$'
 extend-exclude = '''
 /(

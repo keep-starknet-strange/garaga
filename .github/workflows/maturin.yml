@@ -70,10 +70,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: |
-            3.11
             3.12
             3.13
             3.14
+            3.15
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
@@ -110,10 +110,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: |
-            3.11
             3.12
             3.13
             3.14
+            3.15
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
@@ -138,7 +138,7 @@ jobs:
             target: x64
           - runner: windows-latest
             target: x86
-        python-version: ['3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.12', '3.13', '3.14', '3.15']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -177,10 +177,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: |
-            3.11
             3.12
             3.13
             3.14
+            3.15
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
@@ -240,10 +240,10 @@ jobs:
         with:
           scarb-version: "2.22.0"
           cache: false
-      - name: Set up Python 3.11
+      - name: Set up Python 3.12
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11.x"
+          python-version: "3.12.x"
       - name: Install dependencies
         run: make setup
       - name: Verify Contract Declaration
