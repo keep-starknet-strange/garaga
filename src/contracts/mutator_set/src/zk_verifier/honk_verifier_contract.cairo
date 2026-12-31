@@ -29,7 +29,7 @@ mod UltraKeccakZKHonkVerifier {
     use garaga::definitions::{
         BN254, G1G2Pair, G1Point, get_BN254_modulus, get_GRUMPKIN_modulus, u384,
     };
-    use garaga::ec_ops::{G1PointTrait, _ec_safe_add};
+    use garaga::ec_ops::{G1PointTrait, ec_safe_add_canonical};
     use garaga::pairing_check::{MPCheckHintBN254, multi_pairing_check_bn254_2P_2F};
     use super::{
         is_on_curve_excluding_infinity_bn254, precomputed_lines,
@@ -289,7 +289,7 @@ mod UltraKeccakZKHonkVerifier {
                     continue;
                 }
                 let temp = honk_scalar_mul(pt, scalar, glv_fake_glv_hint);
-                P_1 = _ec_safe_add(P_1, temp, mod_bn, 0);
+                P_1 = ec_safe_add_canonical(P_1, temp, mod_bn, 0);
             }
 
             let P_2: G1Point = full_proof.proof.kzg_quotient.into();

@@ -186,7 +186,7 @@ mod Groth16VerifierBLS12_381 {
     use super::{N_PUBLIC_INPUTS, ic, precomputed_lines, vk};
 
     const ECIP_OPS_CLASS_HASH: felt252 =
-        0x312d1dd5f967eaf6f86965e3fa7acbc9d0fbd979066a17721dd913736af2f5e;
+        0x1fb1be060ef8e209f0d5970ab163d6a3960a31f39316f0ba9eedc9172da08c1;
 
     #[storage]
     struct Storage {}
