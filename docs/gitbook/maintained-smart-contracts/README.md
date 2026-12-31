@@ -16,7 +16,11 @@ Those contracts:
 
 ### Class hashes for Garaga v2.0.0.
 
-These classes are built with Cairo 2.22.0 and declared on both Sepolia and Mainnet. The RISC Zero verifier accepts RISC Zero 3.1.0 receipts. [RISC Zero migration guide](risczero.md)
+{% hint style="danger" %}
+**Security advisories (`GHSA-f38p-pf3g-xg4p`, `GHSA-g8mf-9mp4-f3gf`, `GHSA-2hf3-mj9v-w45g`, `GHSA-2hwm-f3w3-mqh4` / `GHSA-qc25-6x28-7v68`):** All five Garaga v2.0.0 maintained contract classes listed in the historical table below are affected by open security fixes in the upcoming release (`Universal ECIP` GLV hint soundness, `SP1` and BN254 `G2` subgroup checks, `Drand` subgroup/canonicality/write-once checks, and `RiscZero` `<= 3.1.0` circuit soundness plus guest `image_id` return). In particular, do not accept new proofs from v2.0.0 RISC Zero class `0x11b7a41726ec028b2ee5da4fdc0a1f110c61f0dffc55e47f6f549e3bbcbb5ff` or earlier RISC Zero classes, and treat state previously verified by them as unverified. Regenerate RISC Zero receipts with `risc0-zkvm` `3.2.0` and migrate all five class hashes once the patched release classes are declared. See the [RISC Zero migration guide](risczero.md).
+{% endhint %}
+
+These classes are built with Cairo 2.22.0 and declared on both Sepolia and Mainnet. The historical v2.0.0 RISC Zero row below targeted RISC Zero 3.1.0 receipts and is superseded by the RISC Zero 3.2.0 verifier. [RISC Zero migration guide](risczero.md)
 
 | Contract                                                                                                                         | Class hash                                                        | Description                                                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

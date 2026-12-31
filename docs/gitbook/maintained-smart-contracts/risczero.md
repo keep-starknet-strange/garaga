@@ -8,7 +8,11 @@ RiscZero is a Zero-Knowledge Proof system designed to enable efficient and scala
 
 Garaga provides the tools and makes it possible to verify such proofs on-chain in a Starknet/Cairo smart contract.
 
-Garaga 2.0.0 uses the RISC Zero 3.1.0 Groth16 verifier. If you migrate from an earlier version, regenerate your receipts with 3.1.0 and switch to the 2.0.0 verifier class hash from the [maintained contracts table](README.md). [RISC Zero 3.1.0 release](https://github.com/risc0/risc0/releases/tag/v3.1.0)
+{% hint style="danger" %}
+**Security advisory (`GHSA-2hwm-f3w3-mqh4` / `GHSA-qc25-6x28-7v68`):** Receipts from `risc0-zkvm <= 3.1.0` are affected by upstream circuit soundness flaw [GHSA-2hwm-f3w3-mqh4](https://github.com/risc0/risc0/security/advisories/GHSA-2hwm-f3w3-mqh4). Earlier Garaga RISC Zero verifier classes (including v2.0.0 class `0x11b7a41726ec028b2ee5da4fdc0a1f110c61f0dffc55e47f6f549e3bbcbb5ff`, selector `0xe71e6620`) must be treated as unsafe, and state previously verified by them should be treated as unverified. Regenerate all receipts with RISC Zero `3.2.0` (selector `0x2f34b762`), upgrade to the RISC Zero `3.2.0` verifier class returning `Result<(u256, Span<u8>), felt252>`, and assert `image_id == EXPECTED_IMAGE_ID` in your contract.
+{% endhint %}
+
+Garaga uses the RISC Zero 3.2.0 Groth16 verifier. If you migrate from an earlier version, regenerate your receipts with `risc0-zkvm` 3.2.0 and switch to the 3.2.0 verifier class hash. [RISC Zero 3.2.0 release](https://github.com/risc0/risc0/releases/tag/v3.2.0)
 
 A Zero-Knowledge proof is a mathematical construct that guarantees that a given value is the output of a predefined computation where some of the inputs are private and must not be disclosed.
 
@@ -39,8 +43,8 @@ export PATH="$HOME/.cargo/bin:$PATH"
 curl -L https://risczero.com/install | bash
 export PATH="$HOME/.risc0/bin:$PATH"
 rzup install rust 1.97.0
-rzup install cargo-risczero 3.1.0
-rzup install r0vm 3.1.0
+rzup install cargo-risczero 3.2.0
+rzup install r0vm 3.2.0
 ```
 
 Match the installed prover to the SDK version in [constants.json](https://github.com/keep-starknet-strange/garaga/blob/main/tools/make/constants.json).
@@ -90,7 +94,7 @@ If you already have a RiscZero project set up, make sure the RiscZero version co
 
 ```toml
 [dependencies]
-risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["client"] }
+risc0-zkvm = { version = "=3.2.0", default-features = false, features = ["client"] }
 hex = "0.4"
 ...
 ```
@@ -248,7 +252,7 @@ Here is how to verify the RiscZero proof, authenticate the guest `image_id`, and
 
 ```rust
 pub const EXPECTED_IMAGE_ID: u256 =
-    0x5d0900c879ca327861c36c02bc62f5ee42a3038c30db8019a3fe9d72d37f60bc;
+    0x3f439d464692ddd80e4a2ceea1896781bd005e67a2c94e1373589fee462613bc;
 
 fn verify_and_submit_fibonacci_number(ref self: ContractState, full_proof_with_hints: Span<felt252>) {
     // Use the class hash of the declared verifier build.

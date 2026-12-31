@@ -3,13 +3,13 @@ Auto-generated constants file from constants.json. Do not edit manually.
 """
 
 # RISC0 Constants
-# https://github.com/risc0/risc0-ethereum/blob/v3.1.0/contracts/src/groth16/ControlID.sol
-# release v3.1.0
-RISC0_CONTROL_ROOT = 0xE6FEEF13DB7AED4A731C7B0852DE1F5C89B137726073F625D05333184D3A551D
+# https://github.com/risc0/risc0-ethereum/blob/v3.2.0/contracts/src/groth16/ControlID.sol
+# release v3.2.0
+RISC0_CONTROL_ROOT = 0x361E9E5B78C94F38BCE5BB51B4C8C0464ADE2E6B1A57500BB857A33443D0D775
 RISC0_BN254_CONTROL_ID = (
-    0x0AC2EAF9D5AE64FFB75C4747FDE32456E9EE6DB3B32350CB2A0614BA91D081DE
+    0x069736019AB50C2BF9A78B88153699C17A334997FA665F1CFD9FC8853DCF901B
 )
-RISC0_GROTH16_SELECTOR = bytes.fromhex("e71e6620")
+RISC0_GROTH16_SELECTOR = bytes.fromhex("2f34b762")
 
 # SP1 Constants
 # https://github.com/succinctlabs/sp1-contracts/blob/main/contracts/src/v6.1.0/SP1VerifierGroth16.sol
@@ -26,7 +26,7 @@ RISC0_SYSTEM_STATE_ZERO_DIGEST = (
 )
 RISC0_TAG_DIGEST = "0xcb1fefcd1f2d9a64975cbbbf6e161e2914434b0cbb9960b84df5d717e86b48af"
 RISC0_OUTPUT_TAG = "0x77eafeb366a78b47747de0d7bb176284085ff5564887009a5be63da32d3559d4"
-RISC0_RELEASE_VERSION = "v3.1.0"
+RISC0_RELEASE_VERSION = "v3.2.0"
 
 # Version info
 CAIRO_VERSION = "2.22.0"
