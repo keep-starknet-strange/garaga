@@ -72,6 +72,8 @@ mod tests {
     #[cfg(test)]
     mod calldata_tests;
     #[cfg(test)]
+    mod g2_and_signature_soundness_tests;
+    #[cfg(test)]
     mod scalar_mul_soundness_tests;
     #[cfg(test)]
     mod sha512_tests;
@@ -83,8 +85,23 @@ pub mod utils {
     pub mod calldata;
     pub mod hashing;
     pub mod neg_3;
-    use core::circuit::u384;
+    use core::circuit::{u384, u96};
     use core::panic_with_felt252;
+    use corelib_imports::bounded_int::upcast;
+
+    #[inline]
+    pub fn u384_lt(a: u384, b: u384) -> bool {
+        if a.limb3 != b.limb3 {
+            return upcast::<u96, u128>(a.limb3) < upcast::<u96, u128>(b.limb3);
+        }
+        if a.limb2 != b.limb2 {
+            return upcast::<u96, u128>(a.limb2) < upcast::<u96, u128>(b.limb2);
+        }
+        if a.limb1 != b.limb1 {
+            return upcast::<u96, u128>(a.limb1) < upcast::<u96, u128>(b.limb1);
+        }
+        upcast::<u96, u128>(a.limb0) < upcast::<u96, u128>(b.limb0)
+    }
 
     pub fn u384_assert_zero(x: u384) {
         if x.limb0 != 0 {

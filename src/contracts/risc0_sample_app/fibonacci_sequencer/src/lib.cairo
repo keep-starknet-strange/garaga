@@ -11,7 +11,7 @@ pub mod FibonacciSequencer {
     use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
 
     pub const RISC_ZERO_VERIFIER_CLASS_HASH: felt252 =
-        0x2e81bd121e5df00d9c292aad3133e001f32fd04f8697f68e49d75220ff6c406;
+        0xf6ae28fa148b4c07d13e4086fec258f06914f98d044cffa63cb918ec966647;
 
     #[storage]
     struct Storage {

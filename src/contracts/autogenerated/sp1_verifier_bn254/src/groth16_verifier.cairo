@@ -63,7 +63,13 @@ mod SP1Groth16VerifierBN254 {
 
         let vk_x: G1Point = match ic.len() {
             0 => panic!("Malformed VK"),
-            1 => *ic.at(0),
+            1 => {
+                assert(
+                    proof_pub_inputs.is_empty() && msm_hint.len() == 1 && *msm_hint.at(0) == 0,
+                    'Invalid public inputs',
+                );
+                *ic.at(0)
+            },
             _ => {
                 let mut msm_calldata: Array<felt252> = array![];
                 // Add the points from VK and public inputs to the proof.
