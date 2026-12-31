@@ -20,7 +20,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install the pinned Noir and Barretenberg binaries
         run: |
-          uv run --no-project --python 3.11 tools/noir/install.py "$RUNNER_TEMP/noir-sdk"
+          uv run --no-project --python 3.12 tools/noir/install.py "$RUNNER_TEMP/noir-sdk"
           echo "$RUNNER_TEMP/noir-sdk" >> "$GITHUB_PATH"
       - name: Compile Noir, rebuild keys, verify receipts, and reject modified receipts
         run: tools/noir/run.sh --check --solidity
@@ -31,8 +31,8 @@ jobs:
       - name: Verify stored receipts with the upstream Solidity verifiers
         run: forge test --root tools/noir -vv
       - name: Check the Solidity models against the SDK-generated source AST
-        run: uv run --no-project --python 3.11 tools/noir/formal/generate.py --side solidity --check
+        run: uv run --no-project --python 3.12 tools/noir/formal/generate.py --side solidity --check
       - name: Install the checksum-pinned Lean SDK
-        run: uv run --no-project --python 3.11 tools/noir/formal/install.py "$RUNNER_TEMP/lean-sdk" >> "$GITHUB_PATH"
+        run: uv run --no-project --python 3.12 tools/noir/formal/install.py "$RUNNER_TEMP/lean-sdk" >> "$GITHUB_PATH"
       - name: Check Lean proofs and audit theorem dependencies
         run: tools/noir/formal/check.sh
