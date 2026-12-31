@@ -10,7 +10,9 @@ use garaga::definitions::{
     get_BN254_modulus, get_GRUMPKIN_modulus, get_eigenvalue, get_min_one_order, get_nG_glv_fake_glv,
     get_third_root_of_unity,
 };
-use garaga::ec_ops::{G1PointTrait, GlvFakeGlvHint, _ec_safe_add, _scalar_mul_glv_and_fake_glv};
+use garaga::ec_ops::{
+    G1PointTrait, GlvFakeGlvHint, _scalar_mul_glv_and_fake_glv, ec_safe_add_canonical,
+};
 
 #[derive(Drop, Copy, Serde)]
 pub struct G1Point256 {
@@ -168,8 +170,8 @@ pub fn aggregate_pairing_accumulator(
     let lhs = honk_scalar_mul(outer_lhs, separator, lhs_hint);
     let rhs = honk_scalar_mul(outer_rhs, separator, rhs_hint);
     (
-        _ec_safe_add(lhs, inner_lhs, get_BN254_modulus(), 0),
-        _ec_safe_add(rhs, inner_rhs, get_BN254_modulus(), 0),
+        ec_safe_add_canonical(lhs, inner_lhs, get_BN254_modulus(), 0),
+        ec_safe_add_canonical(rhs, inner_rhs, get_BN254_modulus(), 0),
     )
 }
 

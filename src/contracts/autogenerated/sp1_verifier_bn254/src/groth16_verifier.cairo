@@ -23,7 +23,7 @@ mod SP1Groth16VerifierBN254 {
     use starknet::SyscallResultTrait;
 
     const ECIP_OPS_CLASS_HASH: felt252 =
-        0x3e3997a602de5185883810827fd2d8814838526da63ef16a7ce24fe59210ae8;
+        0x1fb1be060ef8e209f0d5970ab163d6a3960a31f39316f0ba9eedc9172da08c1;
 
     #[storage]
     struct Storage {}
