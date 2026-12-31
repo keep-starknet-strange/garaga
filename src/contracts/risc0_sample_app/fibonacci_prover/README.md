@@ -1,6 +1,6 @@
-# RISC Zero 3.1 Fibonacci prover
+# RISC Zero 3.2 Fibonacci prover
 
-This example uses `risc0-zkvm` 3.1.0, `risc0-build` 3.0.7, and the RISC Zero 3.1.0 Groth16 verifier.
+This example uses `risc0-zkvm` 3.2.0, `risc0-build` 3.0.8, and the RISC Zero 3.2.0 Groth16 verifier.
 It proves that a private Fibonacci index belongs to the public interval `[l, u)`.
 The journal contains `l`, `u`, and the Fibonacci number as little-endian `u32` values.
 
@@ -14,16 +14,16 @@ Run these commands from the repository root. Install [rzup](https://dev.risczero
 
 ```bash
 rzup install rust 1.97.0
-rzup install r0vm 3.1.0
+rzup install r0vm 3.2.0
 CARGO_TARGET_DIR=.cargo/risc0_sample/target cargo test --locked --manifest-path src/contracts/risc0_sample_app/fibonacci_prover/Cargo.toml --package host
 CARGO_TARGET_DIR=.cargo/risc0_sample/target RISC0_PROVER=ipc RISC0_DEV_MODE=0 cargo run --locked --manifest-path src/contracts/risc0_sample_app/fibonacci_prover/Cargo.toml --package host
 ```
 
 The sample uses the local RISC Zero client. The host requests a Groth16 proof and verifies the receipt before it generates calldata.
-CPU Groth16 proving uses the `risczero/risc0-groth16-prover:v2026-10-20.1` Docker image.
+CPU Groth16 proving uses the `risczero/risc0-groth16-prover:v2026-12-01.1` Docker image.
 The output contains a proof JSON object followed by a JSON array of Starknet calldata.
 Garaga's default Python, Rust, and TypeScript parsers use the same verifier parameters.
-Regenerate earlier receipts with `r0vm` 3.1.0 and use the new verifier class. [RISC Zero 3.1.0 release](https://github.com/risc0/risc0/releases/tag/v3.1.0)
+Regenerate earlier receipts with `r0vm` 3.2.0 and use the new verifier class. [RISC Zero 3.2.0 release](https://github.com/risc0/risc0/releases/tag/v3.2.0)
 
 ## Update the SDK and verifier together
 
@@ -68,5 +68,5 @@ The Cairo CI job declares the compiled verifier locally, verifies its class hash
 The devnet CI job also tests the verifier and sequencer as deployed contracts.
 These tests require no public RPC endpoint and no new proof generation during CI.
 
-The shared reference receipt comes from RISC Zero's Ethereum 3.1.0 tests.
-The verification key comes from the same release. [Reference receipt](https://github.com/risc0/risc0-ethereum/blob/v3.1.0/contracts/test/TestReceiptV3_1.sol) · [Groth16 verifier](https://github.com/risc0/risc0-ethereum/blob/v3.1.0/contracts/src/groth16/Groth16Verifier.sol)
+The shared reference receipt comes from RISC Zero's Ethereum 3.2.0 tests.
+The verification key comes from the same release. [Reference receipt](https://github.com/risc0/risc0-ethereum/blob/v3.2.0/contracts/test/TestReceiptV3_2.sol) · [Groth16 verifier](https://github.com/risc0/risc0-ethereum/blob/v3.2.0/contracts/src/groth16/Groth16Verifier.sol)
