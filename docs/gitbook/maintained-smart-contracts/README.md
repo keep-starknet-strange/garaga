@@ -16,7 +16,11 @@ Those contracts:
 
 ### Class hashes for Garaga v2.0.0.
 
-These classes are built with Cairo 2.22.0 and declared on both Sepolia and Mainnet. The RISC Zero verifier accepts RISC Zero 3.1.0 receipts. [RISC Zero migration guide](risczero.md)
+{% hint style="danger" %}
+**Security advisory (`GHSA-2hwm-f3w3-mqh4` / `GHSA-qc25-6x28-7v68`):** The Garaga v2.0.0 RISC Zero 3.1.0 verifier class (`0x11b7a41726ec028b2ee5da4fdc0a1f110c61f0dffc55e47f6f549e3bbcbb5ff`) and earlier RISC Zero verifier classes are built for RISC Zero circuits `<= 3.1.0` affected by upstream soundness flaw `GHSA-2hwm-f3w3-mqh4` and also omit guest `image_id` return (`GHSA-g8mf-9mp4-f3gf`). Do not accept new proofs from those classes and treat values previously verified by them as unverified. Regenerate receipts with RISC Zero `3.2.0` and switch to the updated RISC Zero `3.2.0` verifier class hash returning `Result<(u256, Span<u8>), felt252>`. See the [RISC Zero migration guide](risczero.md).
+{% endhint %}
+
+These classes are built with Cairo 2.22.0 and declared on both Sepolia and Mainnet. The historical v2.0.0 RISC Zero row below targeted RISC Zero 3.1.0 receipts and is superseded by the RISC Zero 3.2.0 verifier. [RISC Zero migration guide](risczero.md)
 
 | Contract                                                                                                                         | Class hash                                                        | Description                                                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

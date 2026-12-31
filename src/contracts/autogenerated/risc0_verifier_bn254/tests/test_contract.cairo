@@ -113,7 +113,7 @@ fn test_returns_authenticated_image_id_and_journal() {
     let file = FileTrait::new("tests/proof_calldata.txt");
     let calldata = read_txt(@file).span();
     let (image_id, journal) = dispatcher.verify_r0_groth16_proof_bn254(calldata).unwrap();
-    assert_eq!(image_id, 0xc92414d80cdeb43ba0f4ff4882447c21f18b547d41ffa506a84da164e8e31f7d);
+    assert_eq!(image_id, 0x6a44d559a631f6b1cb290f1e7098e11764c86816ce7f22fd292d8b86c9f82a36);
     assert_eq!(journal.len(), 21);
 }
 

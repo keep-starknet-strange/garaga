@@ -3,15 +3,15 @@
  */
 
 // RISC0 Constants
-// https://github.com/risc0/risc0-ethereum/blob/v3.1.0/contracts/src/groth16/ControlID.sol
-// release v3.1.0
+// https://github.com/risc0/risc0-ethereum/blob/v3.2.0/contracts/src/groth16/ControlID.sol
+// release v3.2.0
 export const RISC0_CONTROL_ROOT = BigInt(
-  "0xE6FEEF13DB7AED4A731C7B0852DE1F5C89B137726073F625D05333184D3A551D",
+  "0x361E9E5B78C94F38BCE5BB51B4C8C0464ADE2E6B1A57500BB857A33443D0D775",
 );
 export const RISC0_BN254_CONTROL_ID = BigInt(
-  "0x0AC2EAF9D5AE64FFB75C4747FDE32456E9EE6DB3B32350CB2A0614BA91D081DE",
+  "0x069736019AB50C2BF9A78B88153699C17A334997FA665F1CFD9FC8853DCF901B",
 );
-export const RISC0_GROTH16_SELECTOR = "0xe71e6620";
+export const RISC0_GROTH16_SELECTOR = "0x2f34b762";
 
 // SP1 Constants
 // https://github.com/succinctlabs/sp1-contracts/blob/main/contracts/src/v6.1.0/SP1VerifierGroth16.sol
