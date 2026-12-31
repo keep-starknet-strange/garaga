@@ -42,6 +42,20 @@ fn uint256_byte_reverse(x: u256) -> u256 {
     return u256 { low: new_low, high: new_high };
 }
 
+pub fn pack_digest_u32_to_u256(mut words: Span<u32>) -> u256 {
+    usize_assert_eq(words.len(), 8);
+    let [w0, w1, w2, w3, w4, w5, w6, w7] = (*words.multi_pop_front::<8>().unwrap()).unbox();
+    let high: u128 = w3.into()
+        + w2.into() * 0x100000000
+        + w1.into() * 0x10000000000000000
+        + w0.into() * 0x1000000000000000000000000;
+    let low: u128 = w7.into()
+        + w6.into() * 0x100000000
+        + w5.into() * 0x10000000000000000
+        + w4.into() * 0x1000000000000000000000000;
+    u256 { low, high }
+}
+
 pub fn journal_sha256(journal: Span<u8>) -> Span<u32> {
     let journal_arr: Array<u8> = journal.into();
     let mut journal_byte_arr = "";
@@ -97,19 +111,7 @@ pub fn compute_receipt_claim(image_id: Span<u32>, journal_digest: Span<u32>) -> 
     )
         .span();
 
-    let res_low: felt252 = (*res_u32[7]).into()
-        + (*res_u32[6]).into() * 0x100000000
-        + (*res_u32[5]).into() * 0x10000000000000000
-        + (*res_u32[4]).into() * 0x1000000000000000000000000;
-
-    let res_high: felt252 = (*res_u32[3]).into()
-        + (*res_u32[2]).into() * 0x100000000
-        + (*res_u32[1]).into() * 0x10000000000000000
-        + (*res_u32[0]).into() * 0x1000000000000000000000000;
-
-    return uint256_byte_reverse(
-        u256 { low: res_low.try_into().unwrap(), high: res_high.try_into().unwrap() },
-    );
+    return uint256_byte_reverse(pack_digest_u32_to_u256(res_u32));
 }
 
 
@@ -164,7 +166,20 @@ pub fn deserialize_full_proof_with_hints_risc0(
 }
 #[cfg(test)]
 mod risc0_utils_tests {
-    use super::{compute_receipt_claim, output_digest, uint256_byte_reverse};
+    use super::{
+        compute_receipt_claim, output_digest, pack_digest_u32_to_u256, uint256_byte_reverse,
+    };
+    #[test]
+    fn test_pack_digest_u32_to_u256() {
+        let words: [u32; 8] = [
+            0x5d0900c8, 0x79ca3278, 0x61c36c02, 0xbc62f5ee, 0x42a3038c, 0x30db8019, 0xa3fe9d72,
+            0xd37f60bc,
+        ];
+        assert_eq!(
+            pack_digest_u32_to_u256(words.span()),
+            0x5d0900c879ca327861c36c02bc62f5ee42a3038c30db8019a3fe9d72d37f60bc,
+        );
+    }
     #[test]
     fn test_receipt_claim() {
         let image_id: [u32; 8] = [

@@ -66,10 +66,11 @@ use super::groth16_verifier_constants::{{N_FREE_PUBLIC_INPUTS, vk, ic, precomput
 
 #[starknet::interface]
 pub trait IRisc0Groth16Verifier{curve_id.name}<TContractState> {{
+    /// Returns (image_id, journal) on success.
     fn {verification_function_name}(
         self: @TContractState,
         full_proof_with_hints: Span<felt252>,
-    ) -> Result<Span<u8>, felt252>;
+    ) -> Result<(u256, Span<u8>), felt252>;
 }}
 
 #[starknet::contract]
@@ -78,7 +79,10 @@ pub mod Risc0Groth16Verifier{curve_id.name} {{
     use garaga::definitions::{{G1Point, G1G2Pair}};
     use garaga::groth16::{{multi_pairing_check_{curve_id.name.lower()}_3P_2F_with_extra_miller_loop_result, Groth16ProofRawTrait}};
     use garaga::ec_ops::{{G1PointTrait, ec_safe_add}};
-    use garaga::apps::risc0::{{compute_receipt_claim, journal_sha256, deserialize_full_proof_with_hints_risc0}};
+    use garaga::apps::risc0::{{
+        compute_receipt_claim, deserialize_full_proof_with_hints_risc0, journal_sha256,
+        pack_digest_u32_to_u256,
+    }};
     use super::{{N_FREE_PUBLIC_INPUTS, vk, ic, precomputed_lines, T}};
 
     const ECIP_OPS_CLASS_HASH: felt252 = {hex(ecip_class_hash)};
@@ -91,9 +95,10 @@ pub mod Risc0Groth16Verifier{curve_id.name} {{
         fn {verification_function_name}(
             self: @ContractState,
             full_proof_with_hints: Span<felt252>,
-        ) -> Result<Span<u8>, felt252> {{
+        ) -> Result<(u256, Span<u8>), felt252> {{
             // DO NOT EDIT THIS FUNCTION UNLESS YOU KNOW WHAT YOU ARE DOING.
-            // This function returns Result::Ok(public_inputs) if the proof is valid.
+            // This function returns Result::Ok((image_id, journal)) if the proof is valid.
+            // Callers MUST assert that image_id matches their expected guest program image ID.
             // If the proof is invalid, it returns Result::Err(error).
             // Read the documentation to learn how to generate the full_proof_with_hints array given a proof and a verifying key.
 
@@ -153,7 +158,7 @@ pub mod Risc0Groth16Verifier{curve_id.name} {{
                 mpcheck_hint,
             );
             match check {{
-                Result::Ok(_) => Result::Ok(journal),
+                Result::Ok(_) => Result::Ok((pack_digest_u32_to_u256(image_id), journal)),
                 Result::Err(error) => Result::Err(error),
             }}
         }}
@@ -171,6 +176,39 @@ pub mod Risc0Groth16Verifier{curve_id.name} {{
         verification_function_name,
         ProofSystem.Groth16,
         cli_mode,
+        extra_test_code=f"""
+fn altered_proof(index: usize, value: felt252) -> Array<felt252> {{
+    let file = FileTrait::new("tests/proof_calldata.txt");
+    let original = read_txt(@file);
+    let mut changed = array![];
+    for i in 0..original.len() {{
+        changed.append(if i == index {{ value }} else {{ *original.at(i) }});
+    }}
+    changed
+}}
+
+#[test]
+fn test_returns_authenticated_image_id_and_journal() {{
+    declare_contract("UniversalECIP");
+    let class_hash = declare_contract("{contract_cairo_name}");
+    let dispatcher = I{contract_cairo_name}LibraryDispatcher {{ class_hash }};
+    let file = FileTrait::new("tests/proof_calldata.txt");
+    let calldata = read_txt(@file).span();
+    let (image_id, journal) = dispatcher.{verification_function_name}(calldata).unwrap();
+    assert_eq!(image_id, 0xc92414d80cdeb43ba0f4ff4882447c21f18b547d41ffa506a84da164e8e31f7d);
+    assert_eq!(journal.len(), 21);
+}}
+
+#[test]
+#[should_panic]
+fn test_image_id_is_bound_to_the_proof() {{
+    declare_contract("UniversalECIP");
+    let class_hash = declare_contract("{contract_cairo_name}");
+    let dispatcher = I{contract_cairo_name}LibraryDispatcher {{ class_hash }};
+    let changed = altered_proof(33, 1);
+    dispatcher.{verification_function_name}(changed.span()).unwrap();
+}}
+""",
     )
 
     return constants_code

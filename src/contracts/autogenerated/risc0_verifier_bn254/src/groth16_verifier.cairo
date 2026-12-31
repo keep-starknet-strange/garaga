@@ -4,15 +4,17 @@ use super::groth16_verifier_constants::{N_FREE_PUBLIC_INPUTS, T, ic, precomputed
 
 #[starknet::interface]
 pub trait IRisc0Groth16VerifierBN254<TContractState> {
+    /// Returns (image_id, journal) on success.
     fn verify_r0_groth16_proof_bn254(
         self: @TContractState, full_proof_with_hints: Span<felt252>,
-    ) -> Result<Span<u8>, felt252>;
+    ) -> Result<(u256, Span<u8>), felt252>;
 }
 
 #[starknet::contract]
 pub mod Risc0Groth16VerifierBN254 {
     use garaga::apps::risc0::{
         compute_receipt_claim, deserialize_full_proof_with_hints_risc0, journal_sha256,
+        pack_digest_u32_to_u256,
     };
     use garaga::definitions::{G1G2Pair, G1Point};
     use garaga::ec_ops::{G1PointTrait, ec_safe_add};
@@ -32,9 +34,10 @@ pub mod Risc0Groth16VerifierBN254 {
     impl IRisc0Groth16VerifierBN254 of super::IRisc0Groth16VerifierBN254<ContractState> {
         fn verify_r0_groth16_proof_bn254(
             self: @ContractState, full_proof_with_hints: Span<felt252>,
-        ) -> Result<Span<u8>, felt252> {
+        ) -> Result<(u256, Span<u8>), felt252> {
             // DO NOT EDIT THIS FUNCTION UNLESS YOU KNOW WHAT YOU ARE DOING.
-            // This function returns Result::Ok(public_inputs) if the proof is valid.
+            // This function returns Result::Ok((image_id, journal)) if the proof is valid.
+            // Callers MUST assert that image_id matches their expected guest program image ID.
             // If the proof is invalid, it returns Result::Err(error).
             // Read the documentation to learn how to generate the full_proof_with_hints array given
             // a proof and a verifying key.
@@ -93,7 +96,7 @@ pub mod Risc0Groth16VerifierBN254 {
                 mpcheck_hint,
             );
             match check {
-                Result::Ok(_) => Result::Ok(journal),
+                Result::Ok(_) => Result::Ok((pack_digest_u32_to_u256(image_id), journal)),
                 Result::Err(error) => Result::Err(error),
             }
         }
