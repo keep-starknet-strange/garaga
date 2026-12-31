@@ -94,7 +94,7 @@ If you already have a RiscZero project set up, make sure the RiscZero version co
 
 ```toml
 [dependencies]
-risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["client"] }
+risc0-zkvm = { version = "=3.2.0", default-features = false, features = ["client"] }
 hex = "0.4"
 ...
 ```
