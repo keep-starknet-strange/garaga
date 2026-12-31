@@ -13,7 +13,7 @@
   "devDependencies": {
     "puppeteer": "^26.3.0",
     "webpack": "^5.114.4",
-    "webpack-cli": "^7.2.3"
+    "webpack-cli": "^8.0.0"
   },
   "dependencies": {
     "garaga": "file:garaga.tgz"

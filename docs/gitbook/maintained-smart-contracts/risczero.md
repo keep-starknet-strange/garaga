@@ -279,7 +279,7 @@ fn verify_and_submit_fibonacci_number(ref self: ContractState, full_proof_with_h
 }
 ```
 
-The sample pins `RISC_ZERO_VERIFIER_CLASS_HASH` to the upgraded `Risc0Groth16VerifierBN254` build returning `Result<(u256, Span<u8>), felt252>` (which must be declared on Sepolia and Mainnet before deploying or tagging a release; the legacy Garaga 2.0.0 class hash only returned `Result<Span<u8>, felt252>`).
+The sample pins `RISC_ZERO_VERIFIER_CLASS_HASH` to the Garaga 2.1.0 `Risc0Groth16VerifierBN254` build returning `Result<(u256, Span<u8>), felt252>` (legacy Garaga `<= 2.0.0` classes returned `Result<Span<u8>, felt252>`).
 Run `make update-risc0-class-hash` to update the sample after a compiler or verifier change.
 The current class hash is in the [sequencer source](https://github.com/keep-starknet-strange/garaga/blob/main/src/contracts/risc0_sample_app/fibonacci_sequencer/src/lib.cairo).
 
