@@ -150,3 +150,16 @@ def test_committed_cairo_calldata_matches_the_receipt(proof_path, calldata_path)
         if line.strip()
     ]
     assert stored == expected, "Stored Cairo calldata is stale. Run make rewrite."
+
+
+def test_sequencer_pins_expected_guest_image_id():
+    expected_id = int(json.loads((PROVER / "proof.json").read_text())["image_id"], 16)
+    seq_source = (PROVER.parent / "fibonacci_sequencer/src/lib.cairo").read_text()
+    match = re.search(
+        r"pub const EXPECTED_IMAGE_ID:\s*u256\s*=\s*(0x[0-9a-fA-F]+);",
+        seq_source,
+    )
+    assert (
+        match is not None
+    ), "EXPECTED_IMAGE_ID constant missing from FibonacciSequencer"
+    assert int(match.group(1), 16) == expected_id
