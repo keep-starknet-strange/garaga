@@ -8,6 +8,18 @@ garaga = { path = "../.." }
 drand_quicknet = { path = "../drand_quicknet" }
 starknet = "2.22.0"
 
+[lib]
+
+[dev-dependencies]
+snforge_std = "0.65.0"
+assert_macros = "2.22.0"
+
+[scripts]
+test = "snforge test"
+
+[target-defaults.test]
+build-external-contracts = ["drand_quicknet::drand_verifier::DrandQuicknet"]
+
 [cairo]
 sierra-replace-ids = false
 

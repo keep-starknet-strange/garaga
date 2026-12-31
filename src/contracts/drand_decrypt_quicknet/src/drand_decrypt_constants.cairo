@@ -1,3 +1,3 @@
 // Generated — do not edit manually.
 pub const VERIFIER_CLASS_HASH: felt252 =
-    0x65ae922c16e8e18696631d61c7d94151cb945f90295c0890388e663d03557ac;
+    0x759d22ec706be43533f5b23911b99fa9c5e14d5e048c178029a6deacbaed0f3;
