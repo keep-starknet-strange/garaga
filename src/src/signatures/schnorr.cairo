@@ -3,6 +3,7 @@ use garaga::definitions::{
     G1Point, Zero, deserialize_u384, get_G, get_curve_order_modulus, get_n, serialize_u384, u384,
 };
 use garaga::ec_ops::{G1PointTrait, msm_g1};
+use garaga::signatures::eddsa_25519::is_small_order_point;
 use garaga::utils::u384_eq_zero;
 
 /// A Schnorr signature.
@@ -96,6 +97,10 @@ pub fn is_valid_schnorr_signature_assuming_hash(
     let pk_on_curve = public_key.is_on_curve_excluding_infinity(curve_id);
 
     if pk_on_curve == false {
+        return false;
+    }
+
+    if curve_id == 4 && is_small_order_point(public_key, 4) {
         return false;
     }
 

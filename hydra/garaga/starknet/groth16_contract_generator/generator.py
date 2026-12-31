@@ -425,7 +425,15 @@ mod {contract_cairo_name} {{
 
             let vk_x: G1Point = match ic.len() {{
                 0 => panic!("Malformed VK"),
-                1 => *ic.at(0),
+                1 => {{
+                    assert(
+                        groth16_proof.public_inputs.is_empty()
+                            && msm_hint.len() == 1
+                            && *msm_hint.at(0) == 0,
+                        'Invalid public inputs',
+                    );
+                    *ic.at(0)
+                }},
                 _ => {{
                     // Start serialization with the hint array directly to avoid copying it.
                     let mut msm_calldata: Array<felt252> = array![];
