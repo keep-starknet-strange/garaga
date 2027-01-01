@@ -272,7 +272,7 @@ def _get_msm_kzg_template(
             let kzg_check = multi_pairing_check_bn254_2P_2F(
                G1G2Pair {{ p: pairing_lhs, q: G2_POINT_KZG_1 }},
                G1G2Pair {{ p: pairing_rhs, q: G2_POINT_KZG_2 }},
-               precomputed_lines.span(),
+               precomputed_lines(),
                full_proof.kzg_hint,
             );
 
@@ -470,7 +470,10 @@ use garaga::definitions::{{G1Point, G2Line, u384, u288}};
 use garaga::apps::noir::HonkVk;
 
 {vk.to_cairo()}\n
-pub const precomputed_lines: [G2Line<u288>; {len(precomputed_lines)//4}] = {precomputed_lines.serialize(raw=True, const=True)};
+#[inline(never)]
+pub fn precomputed_lines() -> Span<G2Line<u288>> {{
+    {precomputed_lines.serialize(raw=True, const=False).strip()}.span()
+}}
 """
 
 
