@@ -103,7 +103,7 @@ mod SP1Groth16VerifierBN254 {
             G1G2Pair { p: groth16_proof.c, q: vk.delta_g2 },
             G1G2Pair { p: groth16_proof.a.negate(0), q: groth16_proof.b },
             vk.alpha_beta_miller_loop_result,
-            precomputed_lines.span(),
+            precomputed_lines(),
             mpcheck_hint,
         );
         match check {
