@@ -30,7 +30,7 @@ The five Groth16 inputs are the program key, masked SHA-256 public-value digest,
 Garaga verifies the expected recursion root and canonical scalar encodings before the pairing check.
 The nonce participates in the pairing equation; changing it invalidates the proof.
 Old v5 receipts and calldata are incompatible with this verifier.
-Use the Garaga 2.0.0 SP1 verifier class hash from the [maintained contracts table](README.md) for v6 receipts.
+Use the Garaga 2.1.0 SP1 verifier class hash from the [maintained contracts table](README.md) for v6 receipts.
 
 ## Update the integration
 
