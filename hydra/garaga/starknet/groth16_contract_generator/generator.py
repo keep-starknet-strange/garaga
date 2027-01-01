@@ -377,7 +377,10 @@ def gen_groth16_verifier(
 
     pub const N_PUBLIC_INPUTS:usize = {len(vk.ic)-1};
     {vk.serialize_to_cairo()}
-    pub const precomputed_lines: [G2Line<{"u384" if curve_id==CurveID.BLS12_381 else "u288"}>; {len(precomputed_lines)//4}] = {precomputed_lines.serialize(raw=True, const=True)};
+    #[inline(never)]
+    pub fn precomputed_lines() -> Span<G2Line<{"u384" if curve_id==CurveID.BLS12_381 else "u288"}>> {{
+        {precomputed_lines.serialize(raw=True, const=False).strip()}.span()
+    }}
     """
     contract_code = f"""
 use super::groth16_verifier_constants::{{N_PUBLIC_INPUTS, vk, ic, precomputed_lines}};
@@ -467,7 +470,7 @@ mod {contract_cairo_name} {{
                 G1G2Pair {{ p: groth16_proof.raw.c, q: vk.delta_g2 }},
                 G1G2Pair {{ p: groth16_proof.raw.a.negate({curve_id.value}), q: groth16_proof.raw.b }},
                 vk.alpha_beta_miller_loop_result,
-                precomputed_lines.span(),
+                precomputed_lines(),
                 mpcheck_hint,
             );
             match check {{

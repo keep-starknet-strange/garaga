@@ -110,7 +110,8 @@ def generate_drand_decrypt_constants(
     constants_file = decrypt_contract_path / "src" / "drand_decrypt_constants.cairo"
     constants_file.write_text(
         f"// Generated — do not edit manually.\n"
-        f"pub const VERIFIER_CLASS_HASH: felt252 = {hex(verifier_class_hash)};\n"
+        f"pub const VERIFIER_CLASS_HASH: felt252 =\n"
+        f"    {hex(verifier_class_hash)};\n"
     )
 
 

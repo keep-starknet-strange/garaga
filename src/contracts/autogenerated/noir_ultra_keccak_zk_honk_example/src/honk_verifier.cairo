@@ -292,7 +292,7 @@ mod UltraKeccakZKHonkVerifier {
             let kzg_check = multi_pairing_check_bn254_2P_2F(
                 G1G2Pair { p: pairing_lhs, q: G2_POINT_KZG_1 },
                 G1G2Pair { p: pairing_rhs, q: G2_POINT_KZG_2 },
-                precomputed_lines.span(),
+                precomputed_lines(),
                 full_proof.kzg_hint,
             );
 

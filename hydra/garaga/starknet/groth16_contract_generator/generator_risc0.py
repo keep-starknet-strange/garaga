@@ -57,7 +57,10 @@ def gen_risc0_groth16_verifier(
     // BN254 CONTROL ID USED : {hex(control_id)}
     pub const T: G1Point = {T.serialize(raw=True)}; // IC[0] + IC[1] * CONTROL_ROOT_0 + IC[2] * CONTROL_ROOT_1 + IC[5] * BN254_CONTROL_ID
     {vk.serialize_to_cairo()}
-    pub const precomputed_lines: [G2Line<u288>; {len(precomputed_lines)//4}] = {precomputed_lines.serialize(raw=True, const=True)};
+    #[inline(never)]
+    pub fn precomputed_lines() -> Span<G2Line<u288>> {{
+        {precomputed_lines.serialize(raw=True, const=False).strip()}.span()
+    }}
     """
     verification_function_name = f"verify_r0_groth16_proof_{curve_id.name.lower()}"
 
@@ -154,7 +157,7 @@ pub mod Risc0Groth16Verifier{curve_id.name} {{
                 G1G2Pair {{ p: groth16_proof.c, q: vk.delta_g2 }},
                 G1G2Pair {{ p: groth16_proof.a.negate({curve_id.value}), q: groth16_proof.b }},
                 vk.alpha_beta_miller_loop_result,
-                precomputed_lines.span(),
+                precomputed_lines(),
                 mpcheck_hint,
             );
             match check {{
