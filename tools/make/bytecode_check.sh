@@ -120,7 +120,8 @@ check_contract_build_and_libfuncs() {
                 echo "Error: Bytecode length $bytecode_length exceeds Starknet limit $max_bytecode_size in $compiled_file" >&2
                 return 1
             fi
-            echo -e "\e[32mBytecode length [$contract_dir :: $(basename "$compiled_file")] = $bytecode_length\e[0m"
+            python3 "$PROJECT_ROOT/tools/make/validate_casm_class.py" "$compiled_file"
+            echo -e "\e[32mBytecode length [$contract_dir :: $(basename "$compiled_file")] = $bytecode_length (sequencer CASM validation OK)\e[0m"
         done
     else
         echo -e "\e[32mSierra 1.10.0 verified [$contract_dir] (${#contract_classes[@]} contract classes)\e[0m"

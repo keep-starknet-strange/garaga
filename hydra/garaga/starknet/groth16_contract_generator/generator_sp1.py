@@ -42,7 +42,10 @@ def gen_sp1_groth16_verifier(
             // Circuit {SP1_VERIFIER_VERSION}, verifier hash {SP1_VERIFIER_HASH.hex()}.
             pub const SP1_VK_ROOT: u256 = {hex(SP1_VK_ROOT)};
             {vk.serialize_to_cairo()}
-            pub const precomputed_lines: [G2Line<u288>; {len(precomputed_lines) // 4}] = {precomputed_lines.serialize(raw=True, const=True)};
+            #[inline(never)]
+            pub fn precomputed_lines() -> Span<G2Line<u288>> {{
+                {precomputed_lines.serialize(raw=True, const=False).strip()}.span()
+            }}
             """).strip() + "\n"
     verification_function_name = f"verify_sp1_groth16_proof_{curve_id.name.lower()}"
     verification_function_name_u32 = (
@@ -148,7 +151,7 @@ def gen_sp1_groth16_verifier(
                         G1G2Pair {{ p: groth16_proof.c, q: vk.delta_g2 }},
                         G1G2Pair {{ p: groth16_proof.a.negate({curve_id.value}), q: groth16_proof.b }},
                         vk.alpha_beta_miller_loop_result,
-                        precomputed_lines.span(),
+                        precomputed_lines(),
                         mpcheck_hint,
                     );
                     match check {{

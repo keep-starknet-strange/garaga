@@ -182,7 +182,7 @@ pub fn verify_groth16_sp1(proof: FullProofWithHintsSP1) -> Result<Span<u256>, fe
     let proof = Groth16Proof { raw: groth16_proof_raw, public_inputs: proof_pub_input.span() };
 
     let result = verify_groth16_bn254(
-        vk, precomputed_lines.span(), ic.span(), proof, msm_hint, mpcheck_hint,
+        vk, precomputed_lines(), ic.span(), proof, msm_hint, mpcheck_hint,
     );
     match result {
         Result::Ok(_) => Result::Ok(proof.public_inputs),
